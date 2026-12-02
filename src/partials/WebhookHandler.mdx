@@ -1,56 +1,62 @@
 {/*
-  How to verify and handle a webhook. Shared by the webhooks overview and every event page, so the
-  handler code is written once. Import it and render <WebhookHandler />.
+  How to verify and handle a webhook. Rendered on the webhooks overview as <WebhookHandler />.
 */}
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 import ApiColumns from '../components/ApiColumns.astro';
 
 <ApiColumns>
-  1. Read the body as a raw string. Some libraries parse JSON automatically: parsing it before it's
-     verified is potentially unsafe, and serialising it back into a string can change the bytes so
-     the signature won't match.
-  2. Compute the HMAC-SHA256 of the raw body using your integration key, encoded as URL-safe
-     Base64 without padding ([RFC 4648](https://datatracker.ietf.org/doc/html/rfc4648#section-5)).
-  3. Compare it with the `signature` header, using a constant-time comparison. If the header is
-     missing or they don't match, reject the request.
-  4. Parse the JSON. Skip it if you've already handled its `id`, then act on its `event`. Before
-     you fulfil an order, check `payment.amount` is what you expect: with
-     [browser checkout](/sdks/browser/), the token only signs `metadata`, so the parent can change
-     the amount.
-  5. PonchoPay doesn't expect a response body. Reply quickly with a `2xx` status, and do slow work,
-     such as sending emails, after replying.
+  1. Read the body as a raw string. Don't parse it yet. Parsing unverified input is unsafe, and
+     re-serialised JSON may not match the signature.
+  2. Compute the HMAC-SHA256 of the raw body with your integration key, encoded as URL-safe Base64
+     without padding ([RFC 4648](https://datatracker.ietf.org/doc/html/rfc4648#section-5)).
+  3. Compare it with the `signature` header in constant time. Reject the request if the header is
+     missing or doesn't match.
+  4. Parse the JSON. Skip it if you've handled its `id`. Act on its `event`.
+  5. Check `payment.amount` before fulfilling an order. With [browser checkout](/sdks/browser/),
+     the token signs only `metadata`, so the parent can change the amount.
+  6. Reply with a `2xx` status quickly, before slow work such as sending emails.
 
   <Aside type="caution" title="Expect duplicates">
-    The same event can reach you more than once, for example when it's manually resent from
-    PonchoPay. A resent event keeps its original `id`, `date` and body, so store the `id`s you've
-    handled and skip repeats rather than overwriting newer data.
+    The same event can arrive more than once, for example when resent from PonchoPay. A resent event
+    keeps its original `id`, `date` and body, so handling it again can overwrite newer data.
   </Aside>
 
-  The Node.js SDK and the PHP SDK do steps 1 to 3 and the parsing for you. The Python tab shows
-  them by hand.
+  The [PHP SDK](/sdks/php/#handle-webhooks) (1.6.0 or later) does steps 1 to 3 and the parsing.
+
+  <Aside type="caution" title="pp-nodejs 2.0.x rejects genuine webhooks">
+    In `@ponchopay/pp-nodejs` 2.0.0 and 2.0.1, `parseRequest`, `parseCallback`, `isValidRequest` and
+    `isValidCallback` expect padded standard Base64 and reject every real webhook. Verify with
+    `node:crypto` as in the Node.js tabs.
+  </Aside>
 
   <Fragment slot="code">
     <Tabs syncKey="lang">
       <TabItem label="Node.js">
         ```ts
         // Fetch API Request: Next.js route handlers, Hono, Remix…
-        import { Client } from '@ponchopay/pp-nodejs';
+        import { createHmac, timingSafeEqual } from 'node:crypto';
 
-        const client = new Client(process.env.PONCHOPAY_INTEGRATION_KEY!);
+        const key = process.env.PONCHOPAY_INTEGRATION_KEY!;
+
+        // URL-safe Base64 HMAC-SHA256 of the raw body, compared in constant time.
+        function isValidSignature(rawBody: string, signature: string | null): boolean {
+          if (!signature) return false;
+          const expected = Buffer.from(createHmac('sha256', key).update(rawBody, 'utf8').digest('base64url'));
+          const received = Buffer.from(signature);
+          return received.length === expected.length && timingSafeEqual(received, expected);
+        }
 
         // The fields read here. See PaymentCallback and SubscriptionCallback for the rest.
         type PonchoPayEvent = { id: string; event: string; request: { metadata: string } };
 
         export async function POST(request: Request) {
-          let event: PonchoPayEvent;
-          try {
-            // Throws if the signature doesn't match.
-            event = await client.parseRequest<PonchoPayEvent>(request);
-          } catch {
+          const rawBody = await request.text();
+          if (!isValidSignature(rawBody, request.headers.get('signature'))) {
             return new Response('Invalid signature', { status: 401 });
           }
 
+          const event = JSON.parse(rawBody) as PonchoPayEvent;
           if (!(await alreadyHandled(event.id))) {
             await handleEvent(event); // switch on event.event
           }
@@ -61,21 +67,26 @@ import ApiColumns from '../components/ApiColumns.astro';
       <TabItem label="Express">
         ```js
         import express from 'express';
-        import { Client } from '@ponchopay/pp-nodejs';
+        import { createHmac, timingSafeEqual } from 'node:crypto';
 
         const app = express();
-        const client = new Client(process.env.PONCHOPAY_INTEGRATION_KEY);
+        const key = process.env.PONCHOPAY_INTEGRATION_KEY;
+
+        function isValidSignature(rawBody, signature) {
+          if (!signature) return false;
+          const expected = Buffer.from(createHmac('sha256', key).update(rawBody, 'utf8').digest('base64url'));
+          const received = Buffer.from(signature);
+          return received.length === expected.length && timingSafeEqual(received, expected);
+        }
 
         // express.raw keeps the body as bytes so the signature can be checked.
         app.post('/webhooks/ponchopay', express.raw({ type: 'application/json' }), async (req, res) => {
-          let event;
-          try {
-            // Throws if the header is missing or the signature doesn't match.
-            event = client.parseCallback(req.get('signature') ?? '', req.body.toString('utf8'));
-          } catch {
+          const rawBody = req.body.toString('utf8');
+          if (!isValidSignature(rawBody, req.get('signature'))) {
             return res.status(401).send('Invalid signature');
           }
 
+          const event = JSON.parse(rawBody);
           if (!(await alreadyHandled(event.id))) {
             await handleEvent(event); // switch on event.event
           }
@@ -109,8 +120,8 @@ import ApiColumns from '../components/ApiColumns.astro';
         http_response_code(204);
         ```
 
-        With a PSR-7 request (Slim, or Laravel and Symfony through their PSR-7 bridges), use
-        `$client->parseRequest($request)` instead.
+        Needs `ponchopay/pp-php` 1.6.0 or later. With a PSR-7 request (Slim, or Laravel and Symfony
+        through their PSR-7 bridges), use `$client->parseRequest($request)`.
       </TabItem>
       <TabItem label="Python">
         ```python

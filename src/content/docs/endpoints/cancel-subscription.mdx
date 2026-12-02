@@ -16,11 +16,8 @@ import ApiColumns from '../../../components/ApiColumns.astro';
 import Fields from '../../../components/Fields.astro';
 
 <ApiColumns>
-  Cancels a recurring payment (subscription) so it takes no more payments, for example when a
-  child leaves the club.
-
-  PonchoPay sends [`recurring_payment_cancel`](/webhooks/events/recurring-payment-cancel/) after
-  the change.
+  Cancels a recurring payment (subscription) so it takes no more payments. PonchoPay sends
+  [`recurring_payment_cancel`](/webhooks/events/recurring-payment-cancel/).
 
   <Fragment slot="code">
     <Endpoint method="PUT" path="/api/recursion/{id}/cancel" />
@@ -31,8 +28,7 @@ import Fields from '../../../components/Fields.astro';
 
 <ApiColumns>
   Send a [management JWT](/getting-started/authentication/#management-jwt) in the `Authorization`
-  header. There's no body, so `sig` is the hash of an empty string. The SDKs build the token for
-  you.
+  header. With no body, `sig` is the hash of an empty string. The SDKs build the JWT.
 
   <Fragment slot="code">
     ```http
@@ -47,16 +43,15 @@ import Fields from '../../../components/Fields.astro';
 <ApiColumns>
   <Fields schema="SubscriptionPath" />
 
-  This endpoint has no body.
-
   <Fragment slot="code">
     <Tabs syncKey="lang">
       <TabItem label="Node.js">
         ```ts
         import { Client } from '@ponchopay/pp-nodejs';
 
-        const client = new Client(process.env.PONCHOPAY_INTEGRATION_KEY);
-        // Demo: new Client(key, 'https://demo.ponchopay.com/')
+        // INTTEST is a demo location: use your demo key and base URL.
+        // In production, omit the base URL (defaults to https://pay.ponchopay.com/).
+        const client = new Client(process.env.PONCHOPAY_INTEGRATION_KEY, 'https://demo.ponchopay.com/');
 
         await client.cancelRecursion('e4b8c2d6-1f3a-4c5e-9b7d-2a6f8e0c4b19', {
           urn: 'INTTEST',
@@ -70,8 +65,9 @@ import Fields from '../../../components/Fields.astro';
 
         use PonchoPay\Client;
 
-        $client = new Client(getenv('PONCHOPAY_INTEGRATION_KEY'));
-        // Demo: new Client($key, 'https://demo.ponchopay.com/')
+        // INTTEST is a demo location: use your demo key and base URL.
+        // In production, omit the base URL (defaults to https://pay.ponchopay.com/).
+        $client = new Client(getenv('PONCHOPAY_INTEGRATION_KEY'), 'https://demo.ponchopay.com/');
 
         $client->cancelRecursion('e4b8c2d6-1f3a-4c5e-9b7d-2a6f8e0c4b19', [
             'urn' => 'INTTEST',
@@ -97,7 +93,7 @@ import Fields from '../../../components/Fields.astro';
 
   **`400 Bad Request`** with `Recurring payment cannot be cancelled`: it's already cancelled.
 
-  Requests with an invalid or expired token are rejected.
+  An invalid or expired token is rejected.
 
   <Fragment slot="code">
     ```http title="Response"

@@ -1,12 +1,12 @@
 ---
 title: Subscription
-description: A recurring payment as it appears in webhooks.
+description: A recurring payment in webhooks.
 ---
 
 import Fields from '../../../components/Fields.astro';
 import Example from '../../../components/Example.astro';
 
-A recurring payment (subscription) as it appears in [recurring payment webhooks](/objects/subscription-callback/). Amounts are in pence.
+A recurring payment (subscription) in [recurring payment webhooks](/objects/subscription-callback/). Amounts are in pence. It has no `repetition` or `ending`. Keep the schedule on your side ([fixed plans](/endpoints/initiate-subscription/#fixed-plans)).
 
 <Fields schema="Subscription" />
 

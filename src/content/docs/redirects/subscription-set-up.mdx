@@ -12,17 +12,13 @@ import Fields from '../../../components/Fields.astro';
 import Example from '../../../components/Example.astro';
 
 <ApiColumns>
-  Sent when the recurring payment (subscription) is fully set up: the parent has taken all the
-  necessary actions to make sure it will be able to generate payments.
-
-  PonchoPay sends the parent's browser back to your **Subscription set up** redirect URL, set in
-  **Settings → API integration**, with a form `POST`. Show them a confirmation page, or redirect
-  them on.
+  When the parent finishes setting up a recurring payment (subscription), PonchoPay sends their
+  browser to your **Subscription set up** redirect URL (set in **Settings → API integration**) with
+  a form `POST`.
 
   <Aside type="caution" title="Not proof of payment">
-    A redirect comes from the parent's browser and isn't signed, so anyone could send one. Use it to
-    show the parent what happens next, and rely on the
-    [`recurring_payment_set_up`](/webhooks/events/recurring-payment-set-up/) webhook to update your system.
+    The redirect is unsigned. Update your system from the
+    [`recurring_payment_set_up`](/webhooks/events/recurring-payment-set-up/) webhook.
   </Aside>
 
   <Fragment slot="code">
@@ -36,8 +32,7 @@ import Example from '../../../components/Example.astro';
 ## Form fields
 
 <ApiColumns>
-  The body is a **SubscriptionSetUp** object, sent by PonchoPay when a recurring payment is successfully set up. It's form-encoded
-  (`application/x-www-form-urlencoded`) with these fields:
+  The body is a form-encoded **SubscriptionSetUp** object:
 
   <Fields schema="RedirectBody" />
 
@@ -49,13 +44,11 @@ import Example from '../../../components/Example.astro';
 ## Handle the redirect
 
 <ApiColumns>
-  Read `metadata` to find the recurring payment in your system and show the parent its status. If
-  `provider_redirect` is present, send the parent on to it when you're done, but only if it matches
-  the redirect URL you hold for that provider. The form isn't signed, so an unchecked value would let
-  anyone use your site to redirect people elsewhere.
+  Find the recurring payment by `metadata` and show the parent its status. Send the parent on to
+  `provider_redirect` only if it matches the redirect URL you store for that provider. An
+  unchecked value makes your site an open redirect.
 
-  PonchoPay doesn't need a response, but the parent sees whatever you return, so return a page or a
-  redirect.
+  Respond with a page or a redirect for the parent.
 
   <Fragment slot="code">
     <Tabs syncKey="lang">
@@ -64,7 +57,7 @@ import Example from '../../../components/Example.astro';
         app.post('/ponchopay/subscription-set-up', express.urlencoded({ extended: false }), (req, res) => {
           const { metadata, provider_redirect } = req.body;
 
-          // Look up by metadata to show status. Don't mark it active here: wait for the webhook.
+          // Show the status only. Mark it active from the webhook.
           if (provider_redirect && isKnownProviderUrl(provider_redirect)) {
             return res.redirect(303, provider_redirect);
           }
@@ -79,7 +72,7 @@ import Example from '../../../components/Example.astro';
         $metadata = $_POST['metadata'] ?? '';
         $providerRedirect = $_POST['provider_redirect'] ?? null;
 
-        // Look up by metadata to show status. Don't mark it active here: wait for the webhook.
+        // Show the status only. Mark it active from the webhook.
         if ($providerRedirect && isKnownProviderUrl($providerRedirect)) {
             header('Location: ' . $providerRedirect, true, 303);
             exit;

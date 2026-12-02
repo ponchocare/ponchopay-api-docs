@@ -1,7 +1,7 @@
 /**
  * Prefixes root-relative links in Markdown and MDX content with the site's base path, so pages
  * can link to "/objects/payment/" and still work when the site is served from a sub-path such as
- * https://ponchocare.github.io/ponchopay-api-docs/.
+ * https://ponchocare.github.io/ponchopay-api-docs/ (the site's default is docs.ponchopay.com, at /).
  *
  * Handles plain Markdown links (<a href>) and the `href` prop of MDX components such as
  * <LinkCard href="/..." />.

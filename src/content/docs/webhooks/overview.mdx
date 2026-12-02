@@ -1,37 +1,27 @@
 ---
 title: Webhooks overview
-description: How PonchoPay tells your system about each payment as it moves through its lifecycle, and how to verify and handle webhooks.
+description: Webhook events for payments and recurring payments, and how to verify and handle them.
 tableOfContents: false
 sidebar:
   label: Overview
 ---
 
-import { Aside, LinkCard } from '@astrojs/starlight/components';
+import { LinkCard } from '@astrojs/starlight/components';
 import ApiColumns from '../../../components/ApiColumns.astro';
 import Fields from '../../../components/Fields.astro';
 import WebhookHandler from '../../../partials/WebhookHandler.mdx';
 
 <ApiColumns>
-  PonchoPay sends webhooks to your server as payments and recurring payments move on: when the
-  parent leaves their card, when the payment completes, when the money reaches the provider's bank,
-  and when anything changes. Implementing them correctly keeps your system in sync with PonchoPay,
-  reducing the risk of discrepancies, missed payments or poor experiences for parents. If you don't
-  follow the recommended implementation, your integration may be incomplete and you won't get the
-  full value of PonchoPay.
+  Set a URL for each event in the PonchoPay admin under **Settings → API integration**. One URL can
+  serve several events.
 
-  A payment has no payment method until the parent selects one in checkout. Until then PonchoPay
-  sends no webhooks for it, unless it's cancelled: `payment_cancelled` is still sent, with an empty
-  `payment_methods`.
-
-  Each event has its own URL. Set the ones you want in the PonchoPay admin under **Settings → API
-  integration**. You can use the same URL for several events: the body's `event` field says which
-  one it is.
+  Until the parent selects a payment method, only `payment_cancelled` is sent.
 
   <Fragment slot="code">
     <LinkCard
-      title="Start with payment_completed"
-      description="The event most integrations act on: the payment is done."
-      href="/webhooks/events/payment-completed/"
+      title="Allocate places on payment_captured"
+      description="Or wait for payment_completed."
+      href="/getting-started/payment-lifecycle/#when-to-allocate-the-place"
     />
   </Fragment>
 </ApiColumns>
@@ -39,31 +29,28 @@ import WebhookHandler from '../../../partials/WebhookHandler.mdx';
 ## Payment lifecycle
 
 <ApiColumns>
-  Four events follow a payment from checkout to the provider's bank:
-
-  1. [`payment_captured`](/webhooks/events/payment-captured/): the parent completed the card
-     pre-authorisation for a Standard Tax-Free Childcare or voucher payment. Also sent at the same time as
-     `payment_completed` for card, Pay by Bank and Express Tax-Free Childcare payments. For Standard
-     Tax-Free Childcare and vouchers, not sent if payment guarantee is turned off.
+  1. [`payment_captured`](/webhooks/events/payment-captured/): the money is taken, or a card is
+     left as a guarantee (Standard Tax-Free Childcare and vouchers, with payment guarantee turned
+     on).
   2. [`payment_reported_complete`](/webhooks/events/payment-reported-complete/): the parent says
-     they've paid outside PonchoPay, with Standard Tax-Free Childcare or vouchers. It's their claim,
-     backed by the card guarantee if payment guarantee is turned on.
-  3. [`payment_completed`](/webhooks/events/payment-completed/): the payment is done. For Standard
-     Tax-Free Childcare and vouchers this only comes once PonchoPay finds the money in the bank,
-     which can be 2 or more days later because of voucher providers' payment terms.
-  4. [`payment_in_bank`](/webhooks/events/payment-in-bank/): PonchoPay found the payment in the
-     provider's bank account. Not available for every payment.
+     they've paid outside PonchoPay.
+  3. [`payment_completed`](/webhooks/events/payment-completed/): the payment is confirmed. For
+     Standard Tax-Free Childcare and vouchers, that's when PonchoPay finds the money in the bank, usually within
+     hours for Tax-Free Childcare and a few days for vouchers.
+  4. [`payment_in_bank`](/webhooks/events/payment-in-bank/): PonchoPay found the money in the
+     provider's bank. Not sent for every payment.
 
-  Which ones you get, and when, depends on how the parent paid.
+  Which events you get depends on the payment method. See the
+  [payment lifecycle](/getting-started/payment-lifecycle/).
 
   <details>
   <summary>Legacy lifecycle (before 25 April 2025)</summary>
 
-  Integrations set up before 25 April 2025 may still use the old lifecycle, which has no
-  `payment_reported_complete`. In it, `payment_completed` is sent as soon as the parent reports a
-  Standard Tax-Free Childcare or voucher payment as paid, not when the money is confirmed. The card
-  pre-authorisation acts as a backup in this case, if payment guarantee is turned on. To move
-  to the current lifecycle, email [support@ponchopay.com](mailto:support@ponchopay.com).
+  Integrations set up before 25 April 2025 may use the legacy lifecycle. It has no
+  `payment_reported_complete`. `payment_completed` is sent when the parent reports a Standard
+  Tax-Free Childcare or voucher payment as paid, before the money is confirmed. With payment
+  guarantee turned on, the card pre-authorisation guarantees it. To switch to the current lifecycle,
+  email [support@ponchopay.com](mailto:support@ponchopay.com).
 
   </details>
 
@@ -86,31 +73,29 @@ import WebhookHandler from '../../../partials/WebhookHandler.mdx';
 ## Changes to a payment
 
 <ApiColumns>
-  These events tell you when something about a payment changes. Not every payment can be changed.
-
-  - [`payment_updated`](/webhooks/events/payment-updated/): the amount or a payment method changed,
-    for example through [Update a payment method](/endpoints/update-payment-method/).
+  - [`payment_updated`](/webhooks/events/payment-updated/): the amount or a payment method changed.
   - [`payment_refunded`](/webhooks/events/payment-refunded/): all or part of the payment was
     refunded.
   - [`payment_cancelled`](/webhooks/events/payment-cancelled/): the payment was cancelled.
 
-  All payment events send a [PaymentCallback](/objects/payment-callback/) body.
+  Payment events have a [PaymentCallback](/objects/payment-callback/) body.
 </ApiColumns>
 
 ## Recurring payments
 
 <ApiColumns>
-  Recurring payments (subscriptions) have their own events, with a
-  [SubscriptionCallback](/objects/subscription-callback/) body:
-
   - [`recurring_payment_captured`](/webhooks/events/recurring-payment-captured/): the parent
-    completed the card pre-authorisation for a recurring payment. For card recurring payments it's
-    sent just before `recurring_payment_set_up`; for Tax-Free Childcare and vouchers, not sent if
-    payment guarantee is turned off.
+    completed the card pre-authorisation.
   - [`recurring_payment_set_up`](/webhooks/events/recurring-payment-set-up/): the recurring payment
-    is ready to take payments.
+    can take payments.
   - [`recurring_payment_cancel`](/webhooks/events/recurring-payment-cancel/): the recurring payment
     was cancelled.
+
+  Recurring payment events have a [SubscriptionCallback](/objects/subscription-callback/) body.
+
+  Each payment a recurring payment takes gets the payment events above. Its `request.metadata` is
+  the recurring payment's `metadata`. See the
+  [subscription lifecycle](/getting-started/subscription-lifecycle/).
 </ApiColumns>
 
 ## Verify and handle webhooks
@@ -124,8 +109,7 @@ import WebhookHandler from '../../../partials/WebhookHandler.mdx';
 
   <Fields schema="WebhookHeaders" />
 
-  PonchoPay doesn't expect a response body: reply with any `2xx` status. An event can be manually
-  resent from PonchoPay with the same `id`, so make your handler safe to run twice.
+  Reply with any `2xx` status. The response body is ignored.
 
   <Fragment slot="code">
     ```http title="Example request"

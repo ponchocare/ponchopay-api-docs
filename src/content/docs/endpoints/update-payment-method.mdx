@@ -17,14 +17,11 @@ import Fields from '../../../components/Fields.astro';
 import Example from '../../../components/Example.astro';
 
 <ApiColumns>
-  Changes one payment method within a payment: its amount, its type, or both. Use it to correct
-  how a payment was split, for example when a parent paid part of an invoice with vouchers instead
-  of Tax-Free Childcare.
+  Changes the amount or type of one payment method within a payment.
 
-  The type can only change between `tax-free-childcare` and `childcare-voucher`. Changing the type
-  cancels the old payment method and creates a new one with a new ID, which the
-  [`payment_updated`](/webhooks/events/payment-updated/) webhook reports. PonchoPay sends
-  `payment_updated` after any change.
+  The type can only change between `tax-free-childcare` and `childcare-voucher`. A type change
+  cancels the old payment method and creates one with a new ID. PonchoPay sends
+  [`payment_updated`](/webhooks/events/payment-updated/) after any change.
 
   <Fragment slot="code">
     <Endpoint method="PUT" path="/api/payment-method/{paymentMethodId}" />
@@ -35,8 +32,7 @@ import Example from '../../../components/Example.astro';
 
 <ApiColumns>
   Send a [management JWT](/getting-started/authentication/#management-jwt) in the `Authorization`
-  header, with `sig` computed from the exact JSON body you send. The SDKs build the token for you,
-  and take `urn` and `email` alongside the body fields.
+  header. Compute `sig` from the exact JSON body you send. The SDKs build the JWT.
 
   <Fragment slot="code">
     ```http
@@ -52,7 +48,7 @@ import Example from '../../../components/Example.astro';
 <ApiColumns>
   <Fields schema="PaymentMethodPath" />
 
-  The body must be JSON:
+  JSON body:
 
   <Fields schema="UpdatePaymentMethod" />
 
@@ -67,8 +63,9 @@ import Example from '../../../components/Example.astro';
         ```ts
         import { Client, PaymentMethodType } from '@ponchopay/pp-nodejs';
 
-        const client = new Client(process.env.PONCHOPAY_INTEGRATION_KEY);
-        // Demo: new Client(key, 'https://demo.ponchopay.com/')
+        // INTTEST is a demo location: use your demo key and base URL.
+        // In production, omit the base URL (defaults to https://pay.ponchopay.com/).
+        const client = new Client(process.env.PONCHOPAY_INTEGRATION_KEY, 'https://demo.ponchopay.com/');
 
         await client.updatePaymentMethod('c4e6a8b0-1d3f-4b5c-8e7a-9f2d4b6c8e13', {
           urn: 'INTTEST',
@@ -85,8 +82,9 @@ import Example from '../../../components/Example.astro';
 
         use PonchoPay\Client;
 
-        $client = new Client(getenv('PONCHOPAY_INTEGRATION_KEY'));
-        // Demo: new Client($key, 'https://demo.ponchopay.com/')
+        // INTTEST is a demo location: use your demo key and base URL.
+        // In production, omit the base URL (defaults to https://pay.ponchopay.com/).
+        $client = new Client(getenv('PONCHOPAY_INTEGRATION_KEY'), 'https://demo.ponchopay.com/');
 
         $client->updatePaymentMethod('c4e6a8b0-1d3f-4b5c-8e7a-9f2d4b6c8e13', [
             'urn' => 'INTTEST',
@@ -123,16 +121,15 @@ import Example from '../../../components/Example.astro';
   | --- | --- |
   | `Invalid amount` | `amount` is less than `1`. |
   | `Invalid scheme` | `type` isn't one of `card`, `childcare-voucher` or `tax-free-childcare`. |
-  | `Invalid scheme change` | The type can only change between `tax-free-childcare` and `childcare-voucher`. |
+  | `Invalid scheme change` | The type change isn't between `tax-free-childcare` and `childcare-voucher`. |
   | `Voucher provider missing` | You changed `type` to `childcare-voucher` without a `voucher_provider`. |
-  | `Invalid update` | The payment method is already in bank and can't be changed. |
+  | `Invalid update` | The payment method is already in bank. |
+  | `Something went wrong` | The payment is an Express checkout payment, or the payment method was charged to the parent's card (for example through the payment guarantee). |
 
-  Payment methods of Express checkout payments, and payment methods that have been charged to the
-  parent's card (for example through the payment guarantee), can't be updated: those requests are
-  rejected with `400 Something went wrong`. A request that changes nothing returns `204` and sends no webhook. For a childcare
-  voucher payment method, send its current `voucher_provider`, or the request counts as a change.
+  A request that changes nothing returns `204` and sends no webhook. For a childcare voucher payment
+  method, include its current `voucher_provider`. Otherwise the request counts as a change.
 
-  An invalid or expired token is rejected before any of these checks.
+  An invalid or expired token is rejected.
 
   <Fragment slot="code">
     ```http title="Response"

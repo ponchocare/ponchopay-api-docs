@@ -44,10 +44,13 @@ export interface Schema {
 }
 
 const PAYMENT_METHOD_TYPES: EnumValue[] = [
-  { value: 'tax_free_childcare', description: 'Paid with Tax-Free Childcare.' },
-  { value: 'childcare_vouchers', description: 'Paid with childcare vouchers.' },
-  { value: 'credit_debit_card', description: 'Paid with a credit or debit card. Klarna and Pay by Bank payments also use this type: see `variant`.' },
+  { value: 'tax_free_childcare', description: 'Tax-Free Childcare.' },
+  { value: 'childcare_vouchers', description: 'Childcare vouchers.' },
+  { value: 'credit_debit_card', description: 'Credit or debit card, including Klarna and Pay by Bank (see `variant`).' },
 ];
+
+const EXPIRY_DESCRIPTION =
+  "Expiry ([ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) date-time), at least 10 minutes after the request. Defaults to 30 days. The parent must add card details by then (see [`payment_captured`](/webhooks/events/payment-captured/)). Nothing can be done with an expired payment.";
 
 export const schemas = {
   InitiatePayment: {
@@ -60,14 +63,14 @@ export const schemas = {
         type: 'string',
         example: 'INTTEST',
         required: true,
-        description: "The location's Unique Reference Number. It must belong to one of your locations.",
+        description: 'Unique Reference Number of one of your locations.',
       },
       {
         name: 'amount',
         type: 'integer',
         example: 1256,
         required: true,
-        description: 'Amount to pay, in pence. £12.56 is `1256`.',
+        description: 'Amount in pence: £12.56 is `1256`.',
       },
       {
         name: 'metadata',
@@ -75,46 +78,45 @@ export const schemas = {
         example: 'order-67651',
         required: true,
         description:
-          "Your own reference for this payment, such as an order ID. It's returned unchanged in every webhook for this payment, and it's part of the `token`.",
+          'Your reference, such as an order ID. Returned in every webhook. Part of the `token`.',
       },
       {
         name: 'email',
         type: 'string',
         example: 'parent@example.com',
         required: true,
-        description: 'Email address of the parent who will pay.',
+        description: "Parent's email address.",
       },
       {
         name: 'token',
         type: 'string',
         example: 'TOKEN_FROM_YOUR_SERVER',
         required: true,
-        description: 'The [authentication token](/getting-started/authentication/#initiation-token), computed from your integration key and this request\'s `metadata`.',
+        description: '[Authentication token](/getting-started/authentication/#initiation-token) computed from your integration key and `metadata`.',
       },
       {
         name: 'note',
         type: 'string',
         example: 'Summer holiday club',
-        description: 'Text attached to the payment and shown with it.',
+        description: 'Text shown with the payment.',
       },
       {
         name: 'expiry',
         type: 'string',
         example: '2026-12-31T23:59:59.000Z',
-        description:
-          'When the payment expires, as an [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) date-time. It must be at least 10 minutes after the request. Defaults to 30 days. The parent has until then to add their card details (you get the [`payment_captured`](/webhooks/events/payment-captured/) webhook when they do; for Standard Tax-Free Childcare and vouchers, only if payment guarantee is turned on). Once a payment has expired, nothing more can be done with it.',
+        description: EXPIRY_DESCRIPTION,
       },
       {
         name: 'constraints',
         type: 'object',
-        description: "Rules for how the payment can be split across payment methods. No constraints apply if it's left out.",
+        description: 'How the payment can be split across payment methods. If omitted, none apply.',
         children: 'PaymentConstraints',
       },
       {
         name: 'line_items',
         type: 'array of objects',
         description:
-          'What the payment is for. **Required to offer Klarna.** The sum of `amount × quantity` across all items must equal `amount`.',
+          "What the payment is for. **Required to offer Klarna.** Items' `amount × quantity` must total `amount`.",
         children: 'LineItem',
       },
     ],
@@ -130,7 +132,7 @@ export const schemas = {
         type: 'integer',
         example: 500,
         description:
-          "The least that must be paid by card, in pence (£1.23 is `123`). It can't be more than the payment's `amount`, and card payments must be turned on for the provider.",
+          "Minimum card payment, in pence, up to the payment's `amount`. Card payments must be on for the provider.",
       },
     ],
   },
@@ -145,7 +147,7 @@ export const schemas = {
         type: 'string',
         example: 'Holiday club day',
         required: true,
-        description: 'What\'s being paid for, such as "Holiday club day".',
+        description: "What's being paid for.",
       },
       {
         name: 'amount',
@@ -159,7 +161,7 @@ export const schemas = {
         type: 'integer',
         example: 2,
         required: true,
-        description: 'How many of the item.',
+        description: 'Number of items.',
       },
     ],
   },
@@ -174,40 +176,40 @@ export const schemas = {
         type: 'string',
         example: '2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d62',
         description:
-          'Unique ID for this event. If the event is manually resent from PonchoPay, it keeps the same ID, so use it to skip events you\'ve already handled.',
+          'Event ID. Unchanged when the event is manually resent.',
       },
       {
         name: 'date',
         type: 'string',
         example: '2026-11-24T10:15:31.000Z',
         description:
-          'When the event was first sent, as an [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) date-time. A manually resent event keeps the original date.',
+          'When the event was first sent ([ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) date-time).',
       },
       {
         name: 'event',
         type: 'string',
         example: 'payment_completed',
-        description: 'Which event this is.',
+        description: 'Event type.',
         enum: [
-          { value: 'payment_captured', description: 'The parent made a card, Pay by Bank or Express Tax-Free Childcare payment, or completed the card pre-authorisation for a Standard Tax-Free Childcare or voucher payment (not sent for those if payment guarantee is turned off).' },
-          { value: 'payment_updated', description: 'The amount or a payment method changed.' },
-          { value: 'payment_reported_complete', description: "The parent says they've paid with Standard Tax-Free Childcare or childcare vouchers, outside PonchoPay." },
-          { value: 'payment_completed', description: 'The parent has done everything needed for the payment to be taken from the payment method they chose (for Standard Tax-Free Childcare and vouchers on the current lifecycle, once it\'s confirmed in bank).' },
+          { value: 'payment_captured', description: 'Payment secured. The parent paid by card, Pay by Bank or Express Tax-Free Childcare, or left a card as a guarantee for Standard Tax-Free Childcare or vouchers (only with payment guarantee on).' },
+          { value: 'payment_updated', description: 'Amount or a payment method changed.' },
+          { value: 'payment_reported_complete', description: "Parent says they've paid with Standard Tax-Free Childcare or childcare vouchers, outside PonchoPay." },
+          { value: 'payment_completed', description: 'Payment confirmed. Standard Tax-Free Childcare and vouchers on the current lifecycle are confirmed once found in the bank.' },
           { value: 'payment_in_bank', description: "PonchoPay found the payment in the provider's bank account." },
-          { value: 'payment_refunded', description: 'All or part of the payment was refunded.' },
-          { value: 'payment_cancelled', description: 'The payment was cancelled.' },
+          { value: 'payment_refunded', description: 'Payment fully or partly refunded.' },
+          { value: 'payment_cancelled', description: 'Payment cancelled.' },
         ],
       },
       {
         name: 'payment',
         type: 'object',
-        description: "The payment's details when the event was first sent.",
+        description: 'Payment as of when the event was first sent.',
         children: 'Payment',
       },
       {
         name: 'request',
         type: 'object',
-        description: 'Details from the request that created the payment.',
+        description: 'From the request that created the payment.',
         children: 'Request',
       },
       {
@@ -216,7 +218,7 @@ export const schemas = {
         example: ['$.payment.amount'],
         optional: true,
         description:
-          'Only on `payment_updated`. JSON paths of what changed: `$.payment.amount` if the amount changed, and `$.payment.payment_methods[n]` for the payment method that changed. Fields that change as a result, such as `payment.method`, aren\'t listed, so refresh your copy from `payment`.',
+          'Only on `payment_updated`. JSON paths of what changed: `$.payment.amount`, `$.payment.payment_methods[n]` or both. Knock-on changes, such as to `payment.method`, aren\'t listed.',
       },
     ],
   },
@@ -231,49 +233,49 @@ export const schemas = {
         type: 'string',
         example: '6d2f1c7e-8a4b-4f0e-b3a9-5c8e1d2f7a60',
         description:
-          "The payment's unique ID (a [UUID](https://en.wikipedia.org/wiki/Universally_unique_identifier)). Use it to [cancel the payment](/endpoints/cancel-payment/).",
+          'Payment ID ([UUID](https://en.wikipedia.org/wiki/Universally_unique_identifier)), used to [cancel the payment](/endpoints/cancel-payment/).',
       },
       {
         name: 'reference',
         type: 'string',
         example: 'PP-4X7k2Q',
-        description: 'Short reference that makes the payment easy to identify.',
+        description: 'Short, human-readable reference.',
       },
       {
         name: 'amount',
         type: 'integer',
         example: 4274,
-        description: 'The payment amount, in pence.',
+        description: 'Amount in pence.',
       },
       {
         name: 'refunded_amount',
         type: 'integer',
         example: 0,
-        description: "The amount of the refund that triggered this event. It's `0` on every event except `payment_refunded`.",
+        description: 'Amount of the refund that triggered this event. `0` except on `payment_refunded`.',
       },
       {
         name: 'refunded_total',
         type: 'integer',
         example: 0,
-        description: 'The total refunded so far. Never more than `amount`.',
+        description: 'Total refunded so far, up to `amount`.',
       },
       {
         name: 'method',
         type: 'string',
         example: 'credit_debit_card',
-        description: 'How the payment was paid. See `payment_methods` for the detail of each method.',
+        description: 'How the payment was paid.',
         enum: [
           ...PAYMENT_METHOD_TYPES,
           {
             value: 'ponchopay',
-            description: "No payment method has been selected yet, more than one was used (for example, a split payment), or the method couldn't be determined.",
+            description: "No method selected yet, split across methods, or the method couldn't be determined.",
           },
         ],
       },
       {
         name: 'payment_methods',
         type: 'array of objects',
-        description: 'Each payment method the parent selected, and the amount allocated to it. A payment has no payment method until the parent selects one. The only webhook sent before then is `payment_cancelled`, with this array empty.',
+        description: 'Payment methods the parent selected, with amounts. Empty until they select one. Only `payment_cancelled` can be sent before then.',
         children: 'PaymentMethod',
       },
     ],
@@ -288,16 +290,16 @@ export const schemas = {
         name: 'id',
         type: 'string',
         example: 'a1c3e5f7-2b4d-4f6a-8c0e-1d3f5a7c9e20',
-        description: "The payment method's ID. In payment webhooks, use it to [update](/endpoints/update-payment-method/) or [refund](/endpoints/refund-payment-method/) this part of the payment. A recurring payment's payment method IDs can't be used with either endpoint.",
+        description: 'Payment method ID. Accepted by [update](/endpoints/update-payment-method/) and [refund](/endpoints/refund-payment-method/) for payments only, not recurring payments.',
       },
       {
         name: 'type',
         type: 'string',
         example: 'credit_debit_card',
-        description: 'The kind of payment method.',
+        description: 'Payment method type.',
         enum: [
           ...PAYMENT_METHOD_TYPES,
-          { value: 'ponchopay', description: "The method couldn't be determined." },
+          { value: 'ponchopay', description: "Method couldn't be determined." },
         ],
       },
       {
@@ -306,18 +308,18 @@ export const schemas = {
         example: 'visa',
         optional: true,
         inDefaultExample: true,
-        description: 'More detail about the method. The values depend on `type`.',
+        description: 'Method detail, depending on `type`.',
         enum: [
           { value: 'instant', description: '`tax_free_childcare` paid with Express checkout.' },
-          { value: 'manual', description: '`tax_free_childcare` paid any other way, for example with Standard checkout.' },
+          { value: 'manual', description: '`tax_free_childcare` paid any other way, such as Standard checkout.' },
           {
             value: 'edenred, sodexo, fair_care, …',
-            description: '`childcare_vouchers`: the voucher provider.',
+            description: '`childcare_vouchers`: voucher provider.',
           },
           {
             value: 'visa, mc, amex, klarna, klarna_account, paybybank, …',
             description:
-              '`credit_debit_card`: the card brand or method. Only sent once the payment has been taken or the recurring payment set up, and may be missing for older payments and recurring payments.',
+              '`credit_debit_card`: card brand or method. Sent once the payment is taken or the recurring payment set up. May be missing on older ones.',
           },
         ],
       },
@@ -325,19 +327,19 @@ export const schemas = {
         name: 'amount',
         type: 'integer',
         example: 4274,
-        description: 'The amount allocated to this payment method, in pence.',
+        description: 'Amount allocated to this method, in pence.',
       },
       {
         name: 'refunded_amount',
         type: 'integer',
         example: 0,
-        description: 'The amount of the refund that triggered this event, if it was for this method. Otherwise `0`.',
+        description: 'Amount of the refund that triggered this event, if it was for this method. Otherwise `0`.',
       },
       {
         name: 'refunded_total',
         type: 'integer',
         example: 0,
-        description: 'The total refunded from this method so far. Never more than `amount`.',
+        description: 'Total refunded from this method so far, up to `amount`.',
       },
     ],
   },
@@ -352,7 +354,7 @@ export const schemas = {
         type: 'string',
         example: 'order-67651',
         description:
-          'The `metadata` you sent when you [initiated the payment](/endpoints/initiate-payment/) or [recurring payment](/endpoints/initiate-subscription/), unchanged. Use it to find the order in your system.',
+          'The `metadata` you sent to [initiate the payment](/endpoints/initiate-payment/) or [recurring payment](/endpoints/initiate-subscription/).',
       },
     ],
   },
@@ -366,7 +368,7 @@ export const schemas = {
         name: 'signature',
         type: 'string',
         description:
-          'HMAC-SHA256 signature of the raw body, made with your integration key. [Verify it](/webhooks/overview/#verify-and-handle-webhooks) before you trust the body.',
+          'HMAC-SHA256 of the raw body, keyed with your integration key. [Verify it](/webhooks/overview/#verify-and-handle-webhooks) before using the body.',
       },
       {
         name: 'content-type',
@@ -376,7 +378,7 @@ export const schemas = {
       {
         name: 'user-agent',
         type: 'string',
-        description: '`PonchoPay/<version>`. Use it to recognise requests from PonchoPay.',
+        description: '`PonchoPay/<version>`.',
       },
     ],
   },
@@ -391,45 +393,45 @@ export const schemas = {
         type: 'string',
         example: '9c0d1e2f-3a4b-4c5d-6e7f-8a9b0c1d2e39',
         description:
-          "Unique ID for this event. If the event is manually resent from PonchoPay, it keeps the same ID, so use it to skip events you've already handled.",
+          'Event ID. Unchanged when the event is manually resent.',
       },
       {
         name: 'date',
         type: 'string',
         example: '2026-11-24T10:16:02.000Z',
         description:
-          'When the event was first sent, as an [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) date-time. A manually resent event keeps the original date.',
+          'When the event was first sent ([ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) date-time).',
       },
       {
         name: 'event',
         type: 'string',
         example: 'recurring_payment_set_up',
-        description: 'Which event this is.',
+        description: 'Event type.',
         enum: [
           {
             value: 'recurring_payment_captured',
-            description: 'The parent completed the card pre-authorisation for a recurring payment. For Tax-Free Childcare and vouchers, not sent if payment guarantee is turned off.',
+            description: 'Parent completed card pre-authorisation. For Tax-Free Childcare and vouchers, only with payment guarantee on.',
           },
           {
             value: 'recurring_payment_set_up',
-            description: 'The recurring payment is ready to take payments.',
+            description: 'Recurring payment ready to take payments.',
           },
           {
             value: 'recurring_payment_cancel',
-            description: 'The recurring payment was cancelled and will take no more payments.',
+            description: 'Recurring payment cancelled.',
           },
         ],
       },
       {
         name: 'subscription',
         type: 'object',
-        description: "The recurring payment's details when the event was first sent.",
+        description: 'Recurring payment as of when the event was first sent.',
         children: 'Subscription',
       },
       {
         name: 'request',
         type: 'object',
-        description: 'Details from the request that created the recurring payment.',
+        description: 'From the request that created the recurring payment.',
         children: 'Request',
       },
     ],
@@ -445,24 +447,24 @@ export const schemas = {
         type: 'string',
         example: 'e4b8c2d6-1f3a-4c5e-9b7d-2a6f8e0c4b19',
         description:
-          "The recurring payment's unique ID (a [UUID](https://en.wikipedia.org/wiki/Universally_unique_identifier)). Use it to [cancel the recurring payment](/endpoints/cancel-subscription/).",
+          'Recurring payment ID ([UUID](https://en.wikipedia.org/wiki/Universally_unique_identifier)), used to [cancel the recurring payment](/endpoints/cancel-subscription/).',
       },
       {
         name: 'reference',
         type: 'string',
         example: 'PR-9M3t5W',
-        description: 'Short reference that makes the recurring payment easy to identify.',
+        description: 'Short, human-readable reference.',
       },
       {
         name: 'amount',
         type: 'integer',
         example: 8500,
-        description: 'The recurring payment amount, in pence.',
+        description: 'Amount per payment, in pence.',
       },
       {
         name: 'payment_methods',
         type: 'array of objects',
-        description: 'The payment methods set up for the recurring payment. Recurring payments can\'t be refunded: refund the payments they generate instead. So the refund fields here are always `0`, and these IDs can\'t be used with [Update a payment method](/endpoints/update-payment-method/) or [Refund a payment method](/endpoints/refund-payment-method/).',
+        description: "Payment methods set up for the recurring payment. Refund fields are always `0`. Refund the payments it generates instead. These IDs don't work with [update](/endpoints/update-payment-method/) or [refund](/endpoints/refund-payment-method/).",
         children: 'PaymentMethod',
       },
     ],
@@ -477,8 +479,7 @@ export const schemas = {
         name: 'metadata',
         type: 'string',
         example: 'order-67651',
-        description:
-          'The `metadata` you sent when you initiated the payment or recurring payment, unchanged.',
+        description: 'The `metadata` from your initiation request.',
       },
       {
         name: 'provider_redirect',
@@ -486,7 +487,7 @@ export const schemas = {
         optional: true,
         example: 'https://club.example.com/thank-you',
         description:
-          "Only sent to booking platforms that integrate on a provider's behalf, when the provider has also set a redirect URL. Send the parent on to this URL after you've handled the redirect.",
+          "The provider's own redirect URL, if set. Only for booking platforms integrating on a provider's behalf. Send the parent on to it after handling the redirect.",
       },
     ],
   },
@@ -533,14 +534,14 @@ export const schemas = {
         type: 'string',
         required: true,
         example: 'INTTEST',
-        description: "The location's Unique Reference Number. It must belong to one of your locations.",
+        description: 'Unique Reference Number of one of your locations.',
       },
       {
         name: 'amount',
         type: 'integer',
         required: true,
         example: 8500,
-        description: 'Amount to take each time, in pence. £85.00 is `8500`.',
+        description: 'Amount per payment, in pence: £85.00 is `8500`.',
       },
       {
         name: 'metadata',
@@ -548,14 +549,14 @@ export const schemas = {
         required: true,
         example: 'membership-2291',
         description:
-          "Your own reference for this recurring payment. It's returned unchanged in every webhook for it, and it's part of the `token`.",
+          'Your reference for the recurring payment. Returned in its webhooks. Part of the `token`.',
       },
       {
         name: 'email',
         type: 'string',
         required: true,
         example: 'parent@example.com',
-        description: 'Email address of the parent the recurring payment is for.',
+        description: "Parent's email address.",
       },
       {
         name: 'token',
@@ -563,7 +564,7 @@ export const schemas = {
         required: true,
         example: 'TOKEN_FROM_YOUR_SERVER',
         description:
-          'The [authentication token](/getting-started/authentication/#initiation-token), computed from your integration key and this request\'s `metadata`.',
+          '[Authentication token](/getting-started/authentication/#initiation-token) computed from your integration key and `metadata`.',
       },
       {
         name: 'note',
@@ -575,21 +576,20 @@ export const schemas = {
         name: 'repetition',
         type: 'object',
         required: true,
-        description: 'How often a payment is taken.',
+        description: 'How often to take a payment.',
         children: 'SubscriptionRepetition',
       },
       {
         name: 'ending',
         type: 'object',
-        description:
-          "When the recurring payment stops. If it's left out, it carries on until it's cancelled.",
+        description: 'When the recurring payment stops. If omitted, it runs until cancelled.',
         children: 'SubscriptionEnding',
       },
       {
         name: 'additional_one_time_payment',
         type: 'object',
         description:
-          'A one-off payment taken while the recurring payment is set up, for example a registration fee, or a one-off item in the same basket. The parent pays it first. Only the fields below are used: the payment takes the recurring payment\'s `urn` and `email`, and `token` and `line_items` aren\'t used.',
+          'A one-off payment taken with the recurring payment, such as a registration fee. If you include it, the returned URL opens its checkout, and that checkout can also set up the recurring payment. Use [`recurring_payment_set_up`](/webhooks/events/recurring-payment-set-up/) to confirm setup. Takes only the fields below. `urn` and `email` come from the recurring payment. `token` and `line_items` are ignored.',
         children: 'AdditionalPayment',
       },
     ],
@@ -605,7 +605,7 @@ export const schemas = {
         type: 'string',
         required: true,
         example: 'month',
-        description: 'The unit of time between payments.',
+        description: 'Unit of time between payments.',
         enum: [
           { value: 'day', description: 'Every `period` days.' },
           { value: 'week', description: 'Every `period` weeks, on the given `weekdays`.' },
@@ -618,7 +618,7 @@ export const schemas = {
         type: 'integer',
         required: true,
         example: 1,
-        description: 'How many units of `granularity` between payments. `2` with `month` is every other month.',
+        description: 'Units of `granularity` between payments: `2` with `month` is every other month.',
       },
       {
         name: 'weekdays',
@@ -626,7 +626,7 @@ export const schemas = {
         requiredIf: 'granularity is week',
         example: ['monday'],
         description:
-          'The days of the week to take a payment, each listed once: `monday`, `tuesday`, `wednesday`, `thursday`, `friday`, `saturday` or `sunday`.',
+          'Days to take a payment, each listed once: `monday`, `tuesday`, `wednesday`, `thursday`, `friday`, `saturday` or `sunday`.',
       },
       {
         name: 'day',
@@ -634,7 +634,7 @@ export const schemas = {
         requiredIf: 'granularity is month',
         inDefaultExample: true,
         example: 1,
-        description: 'The day of the month to take a payment.',
+        description: 'Day of the month to take a payment.',
       },
     ],
   },
@@ -651,7 +651,7 @@ export const schemas = {
         example: 'occurrences',
         description: 'How the recurring payment ends.',
         enum: [
-          { value: 'never', description: "It carries on until it's cancelled." },
+          { value: 'never', description: 'Runs until cancelled.' },
           { value: 'occurrences', description: 'After a number of payments.' },
           { value: 'date', description: 'On a date.' },
         ],
@@ -662,7 +662,7 @@ export const schemas = {
         requiredIf: 'condition is occurrences',
         inDefaultExample: true,
         example: 12,
-        description: 'How many payments to take. At least `1`.',
+        description: 'Number of payments to take, at least `1`.',
       },
       {
         name: 'date',
@@ -670,7 +670,7 @@ export const schemas = {
         requiredIf: 'condition is date',
         example: '2027-07-31',
         description:
-          'The date the recurring payment stops taking payments, as an [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) date. If the date is very far ahead the request is rejected: use `never` instead.',
+          'When to stop taking payments ([ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) date). Dates very far ahead are rejected (use `never`).',
       },
     ],
   },
@@ -679,14 +679,14 @@ export const schemas = {
     title: 'AdditionalPayment',
     kind: 'request',
     description:
-      'A one-off payment taken while a recurring payment is set up. It uses the recurring payment\'s `urn` and `email`.',
+      'A one-off payment taken with a recurring payment. It uses the recurring payment\'s `urn` and `email`.',
     fields: [
       {
         name: 'amount',
         type: 'integer',
         required: true,
         example: 2500,
-        description: 'Amount to pay, in pence.',
+        description: 'Amount in pence.',
       },
       {
         name: 'metadata',
@@ -694,25 +694,18 @@ export const schemas = {
         required: true,
         example: 'membership-2291-registration',
         description:
-          'Your own reference for the one-off payment. It\'s returned unchanged in the webhooks for that payment. It isn\'t part of the `token`.',
+          'Your reference for the one-off payment. Returned in its webhooks. Not part of the `token`.',
       },
       {
         name: 'note',
         type: 'string',
         example: 'Registration fee',
-        description: 'Text attached to the payment and shown with it.',
+        description: 'Text shown with the payment.',
       },
       {
         name: 'expiry',
         type: 'string',
-        description:
-          'When the payment expires, as an [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) date-time. It must be at least 10 minutes after the request. Defaults to 30 days. The parent has until then to add their card details (you get the [`payment_captured`](/webhooks/events/payment-captured/) webhook when they do; for Standard Tax-Free Childcare and vouchers, only if payment guarantee is turned on). Once a payment has expired, nothing more can be done with it.',
-      },
-      {
-        name: 'constraints',
-        type: 'object',
-        description: "Rules for how the payment can be split across payment methods. No constraints apply if it's left out.",
-        children: 'PaymentConstraints',
+        description: EXPIRY_DESCRIPTION,
       },
     ],
   },
@@ -728,10 +721,10 @@ export const schemas = {
         required: true,
         example: 'childcare-voucher',
         description:
-          'The payment method type. These names differ from the ones in webhooks (`credit_debit_card`, `childcare_vouchers`, `tax_free_childcare`). The type can only change between `tax-free-childcare` and `childcare-voucher`; changing it gives the payment method a new ID.',
+          'Payment method type. Webhooks use different names (`credit_debit_card`, `childcare_vouchers`, `tax_free_childcare`). Only `tax-free-childcare` and `childcare-voucher` can be swapped. A swap gives the payment method a new ID.',
         enum: [
           { value: 'card', description: 'Card, including Apple Pay, Google Pay, Klarna and Pay by Bank.' },
-          { value: 'childcare-voucher', description: 'Childcare vouchers. When changing to this type, send `voucher_provider` too.' },
+          { value: 'childcare-voucher', description: 'Childcare vouchers.' },
           { value: 'tax-free-childcare', description: 'Tax-Free Childcare.' },
         ],
       },
@@ -740,7 +733,7 @@ export const schemas = {
         type: 'integer',
         required: true,
         example: 4274,
-        description: 'The new amount for this payment method, in pence.',
+        description: 'New amount for this payment method, in pence.',
       },
       {
         name: 'voucher_provider',
@@ -749,7 +742,7 @@ export const schemas = {
         inDefaultExample: true,
         example: 'cooperating_helping_4ever',
         description:
-          "The voucher provider's name, made completely lowercase, with every symbol removed (anything except letters, numbers and spaces), each space replaced by `_`, and repeated `_` collapsed into one. For example, `Co-operating & Helping 4ever` becomes `cooperating_helping_4ever`.",
+          "The voucher provider's name, lowercased, with only letters, numbers and spaces kept, spaces replaced by `_`, and repeated `_` collapsed: `Co-operating & Helping 4ever` becomes `cooperating_helping_4ever`.",
       },
     ],
   },
@@ -765,7 +758,7 @@ export const schemas = {
         required: true,
         example: 1000,
         description:
-          "Amount to refund, in pence. More than `0`, and no more than what's left to refund on this payment method.",
+          "Amount to refund, in pence, from `1` up to what's left to refund on this payment method.",
       },
     ],
   },
@@ -788,7 +781,7 @@ export const schemas = {
         required: true,
         example: 'admin@club.example.com',
         description:
-          "Who's making the request. It's only used to know who authored it, and it doesn't have to belong to a PonchoPay user.",
+          "Email of who's making the request, recorded as its author. Needn't belong to a PonchoPay user.",
       },
       {
         name: 'sig',
@@ -796,7 +789,7 @@ export const schemas = {
         required: true,
         example: '47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=',
         description:
-          'Hash of the exact request body you send: `base64(sha256(body))`. For requests with no body, hash an empty string.',
+          '`base64(sha256(body))` of the exact request body. With no body, hash an empty string.',
       },
       {
         name: 'iat',
@@ -811,7 +804,7 @@ export const schemas = {
         required: true,
         example: 1795518005,
         description:
-          'Expiry, in seconds since the Unix epoch. PonchoPay rejects tokens that expire more than 5 seconds after `iat`, so create a new token for each request ([RFC 7519](https://datatracker.ietf.org/doc/html/rfc7519#section-4.1.4)).',
+          'Expiry, in seconds since the Unix epoch ([RFC 7519](https://datatracker.ietf.org/doc/html/rfc7519#section-4.1.4)). At most 5 seconds after `iat`.',
       },
     ],
   },
@@ -825,8 +818,7 @@ export const schemas = {
         name: 'paymentMethodId',
         type: 'string',
         required: true,
-        description:
-          'The payment method\'s ID, from `payment.payment_methods[].id` in [payment webhooks](/objects/payment-method/).',
+        description: 'From `payment.payment_methods[].id` in [payment webhooks](/objects/payment-method/).',
       },
     ],
   },
@@ -840,7 +832,7 @@ export const schemas = {
         name: 'id',
         type: 'string',
         required: true,
-        description: "The payment's ID, from `payment.id` in [payment webhooks](/objects/payment/).",
+        description: 'From `payment.id` in [payment webhooks](/objects/payment/).',
       },
     ],
   },
@@ -854,8 +846,7 @@ export const schemas = {
         name: 'id',
         type: 'string',
         required: true,
-        description:
-          "The recurring payment's ID, from `subscription.id` in [recurring payment webhooks](/objects/subscription/).",
+        description: 'From `subscription.id` in [recurring payment webhooks](/objects/subscription/).',
       },
     ],
   },

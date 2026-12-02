@@ -1,9 +1,9 @@
 ---
 title: PonchoPay API
-description: Take cards, Tax-Free Childcare and childcare vouchers in one checkout, and keep your system in sync with webhooks.
+description: Take cards, Tax-Free Childcare and childcare vouchers in one checkout, with a webhook at each stage of the payment.
 template: splash
 hero:
-  tagline: Take cards, Tax-Free Childcare and childcare vouchers in one checkout. Create payments from your system, send parents to PonchoPay, and get told when the money arrives.
+  tagline: Take cards, Tax-Free Childcare and childcare vouchers in one checkout, and get a webhook when the money arrives.
   actions:
     - text: Get started
       # Relative to the homepage so the links work under any base path.
@@ -13,40 +13,31 @@ hero:
     - text: Initiate a payment
       link: endpoints/initiate-payment/
       variant: secondary
+    - text: Integrate with an AI agent
+      link: getting-started/ai-agents/
+      variant: minimal
 ---
 
-import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+import { Card, CardGrid } from '@astrojs/starlight/components';
 
 ## How an integration works
 
 <CardGrid>
   <Card title="1. Create a payment" icon="rocket">
-    Your server signs a request with your integration key and calls
-    [Initiate a payment](/endpoints/initiate-payment/). PonchoPay replies with a checkout URL.
+    Your server calls [Initiate a payment](/endpoints/initiate-payment/), signed with your
+    integration key, and gets a checkout URL.
   </Card>
   <Card title="2. The parent pays" icon="approve-check">
-    Send the parent to the checkout. They pay by card, Pay by Bank, Tax-Free Childcare or
-    childcare vouchers, or a mix.
+    Send the parent to the checkout URL. They pay by card, Pay by Bank, Tax-Free Childcare,
+    childcare vouchers or a mix.
   </Card>
-  <Card title="3. Webhooks keep you in sync" icon="random">
-    PonchoPay calls your URLs as the payment moves on: captured, completed, in bank. Start with
-    [payment_completed](/webhooks/events/payment-completed/).
+  <Card title="3. PonchoPay sends webhooks" icon="random">
+    PonchoPay calls your webhook URLs when the payment is captured, completed and found in the
+    provider's bank. Allocate places on
+    [`payment_captured`](/getting-started/payment-lifecycle/#when-to-allocate-the-place).
   </Card>
-  <Card title="4. Reconciled for you" icon="document">
-    PonchoPay matches payments to the provider's bank account and tells you when they're in bank
-    (not available for every payment).
+  <Card title="Need a demo account?" icon="email">
+    The shared demo key only creates payments. To place test orders and receive webhooks, email
+    [support@ponchopay.com](mailto:support@ponchopay.com) for a demo account.
   </Card>
 </CardGrid>
-
-## Environments
-
-| Environment | Base URL                          | Use it for                       |
-| ----------- | --------------------------------- | -------------------------------- |
-| Demo        | `https://demo.ponchopay.com/api/` | Building and testing, test cards |
-| Production  | `https://pay.ponchopay.com/api/`  | Real payments                    |
-
-<LinkCard
-  title="Need a demo account?"
-  description="A shared demo key lets you create payments on demo. To place test orders and test webhooks you need a demo account. Email support@ponchopay.com to request one."
-  href="mailto:support@ponchopay.com"
-/>

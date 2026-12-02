@@ -1,6 +1,6 @@
 ---
 title: Payment captured
-description: "The payment_captured webhook. Sent when the parent pays by card, Pay by Bank or Express Tax-Free Childcare, or completes the card pre-authorisation for a Standard Tax-Free Childcare or voucher payment (not sent for those if payment guarantee is turned off)."
+description: "Sent when the money is taken or, with payment guarantee turned on, a card is left as a guarantee."
 tableOfContents: false
 sidebar:
   order: 1
@@ -8,29 +8,21 @@ sidebar:
 
 {/* Generated from one template; keep the structure the same across event pages. */}
 
-import { Aside, LinkCard } from '@astrojs/starlight/components';
 import Event from '../../../../components/Event.astro';
 import ApiColumns from '../../../../components/ApiColumns.astro';
 import Fields from '../../../../components/Fields.astro';
 import Example from '../../../../components/Example.astro';
-import WebhookHandler from '../../../../partials/WebhookHandler.mdx';
 
 <ApiColumns>
-  Sent when the payment details have been captured: the parent made a card, Pay by Bank or Express
-  Tax-Free Childcare payment, or completed the card pre-authorisation for a Standard Tax-Free
-  Childcare or voucher payment.
+  Sent when the payment is secured:
 
-  - **Card, Pay by Bank or Express Tax-Free Childcare**: sent at the same time as
-    [`payment_completed`](/webhooks/events/payment-completed/).
-  - **Standard Tax-Free Childcare or childcare vouchers**: sent when the parent completes the card
-    pre-authorisation, before they pay outside PonchoPay. From this point the payment can be
-    guaranteed even if the parent abandons it midway, if the payment guarantee option is selected in
-    your settings.
+  - **Card, Pay by Bank or Express Tax-Free Childcare**: the money is taken.
+    [`payment_completed`](/webhooks/events/payment-completed/) follows within seconds.
+  - **Standard Tax-Free Childcare or childcare vouchers**: the parent has left a card as a
+    guarantee before paying outside PonchoPay. You can charge it if the money doesn't arrive. Only
+    sent with payment guarantee turned on.
 
-  For Standard Tax-Free Childcare and vouchers, not sent if payment guarantee is turned off.
-
-  Use it to hold the place or booking. Wait for `payment_completed` before treating the payment as
-  paid.
+  [Allocate the place](/getting-started/payment-lifecycle/#when-to-allocate-the-place) now.
 
   <Fragment slot="code">
     <Event name="payment_captured" setting="Payment captured" />
@@ -40,35 +32,23 @@ import WebhookHandler from '../../../../partials/WebhookHandler.mdx';
 ## The event
 
 <ApiColumns>
-  PonchoPay sends a `POST` with the [standard headers](/webhooks/overview/#request-format) and a
-  [PaymentCallback](/objects/payment-callback/) body, with `event` set to `payment_captured`:
+  The body is a [PaymentCallback](/objects/payment-callback/) with `event` set to
+  `payment_captured`, sent with the [standard headers](/webhooks/overview/#request-format).
+  [Verify and handle it](/webhooks/overview/#verify-and-handle-webhooks).
 
   <Fields schema="PaymentCallback" />
 
   <Fragment slot="code">
     <Example schema="PaymentCallback" title="Example body" overrides={{ event: 'payment_captured', id: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c51', date: '2026-11-24T10:15:30.000Z' }} />
-    The values are examples. `request.metadata` is the `metadata` you sent when you created the
-    payment.
+    `request.metadata` is the `metadata` you sent.
   </Fragment>
 </ApiColumns>
 
-## Handle the webhook
-
-<WebhookHandler />
-
-## Test it
+## Testing
 
 <ApiColumns>
-  On the demo environment, [initiate a payment](/endpoints/initiate-payment/) and enter a
-  [test card](/getting-started/testing/#test-cards) in checkout.
+  On demo, [initiate a payment](/endpoints/initiate-payment/) and pay with a
+  [test card](/getting-started/testing/#test-cards).
 
-  See [Testing](/getting-started/testing/#trigger-webhooks) for how to set your webhook URL on demo.
-
-  <Fragment slot="code">
-    <LinkCard
-      title="Webhooks overview"
-      description="How this event fits into the payment lifecycle, and every other event."
-      href="/webhooks/overview/"
-    />
-  </Fragment>
+  [Set your demo webhook URL](/getting-started/testing/#trigger-webhooks) first.
 </ApiColumns>

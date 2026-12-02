@@ -31,5 +31,7 @@ as tabs). The file path is the URL: `src/content/docs/endpoints/initiate-payment
 Pushing to `main` builds and deploys the site with `.github/workflows/deploy.yml`. In the repo's
 **Settings → Pages**, set the source to **GitHub Actions**.
 
-To use a custom domain, add `public/CNAME` with the domain and set `SITE_URL` and `BASE_PATH: /`
-in the workflow.
+The site is served at https://docs.ponchopay.com/ (`public/CNAME`). For that, the domain needs a
+DNS `CNAME` record to `ponchocare.github.io`, and **Settings → Pages → Custom domain** set to
+`docs.ponchopay.com`. To build for another host, set `SITE_URL` and `BASE_PATH` (see
+`astro.config.mjs`).

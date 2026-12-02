@@ -13,7 +13,7 @@ agent and LLM tooling.
 | --- | --- | --- |
 | Site generator | Astro Starlight | Markdown, no Vue, pnpm/TypeScript like the main app, built-in search (Pagefind), `llms.txt` plugin available |
 | Hosting | GitHub Pages via `withastro/action` (`.github/workflows/deploy.yml`) | Free, static, simple |
-| URL | `https://ponchocare.github.io/ponchopay-api-docs/` for now (`base` set in `astro.config.mjs`) | Custom domain to decide (see open questions). Set `SITE_URL` and `BASE_PATH` in the workflow when it changes |
+| URL | `https://docs.ponchopay.com/` (default in `astro.config.mjs`, `public/CNAME`) | Decided 2 Dec 2026. The agent prompt and `llms.txt` link to it. `SITE_URL` and `BASE_PATH` override it for other hosts |
 | Links in content | Root-relative (`/objects/payment/`) | `plugins/rehype-base-links.mjs` adds the base path, so links survive a domain change |
 | Branding | PonchoPay Marketing Design System (claude.ai artifact) | Cream canvas, navy ink, mint as the action colour, Gellix, 2px ink outline + hard offset shadow. Tokens in `src/styles/theme.css` |
 | Logo | `src/assets/logo-{light,dark}.svg`, favicon from the mark | Converted from the design system's vector `Logo` component, not redrawn |
@@ -234,7 +234,9 @@ documented (the second corrected on 25 Nov 2026 to follow the code):
 
 1. **Gellix licence**: the font files are in `src/fonts/` and will be served from a public site
    and repo. Confirm the licence allows that, or switch to another typeface.
-2. **Custom domain**: for example `developers.ponchopay.com`. Needs a DNS record and `public/CNAME`.
+2. ~~**Custom domain**~~: resolved 2 Dec 2026. `docs.ponchopay.com`, the default in
+   `astro.config.mjs`, with `public/CNAME`. Needs a DNS `CNAME` record to `ponchocare.github.io` and
+   the domain set in the repo's Settings → Pages.
 3. ~~**SDK `initiateSubscription`**~~: resolved 25 Nov 2026. pp-nodejs 2.0.0 and pp-php 1.6.0
    (released 24 Nov 2026) call `/api/integration/generic/subscription/redirect`.
 4. **Pay by Bank and Klarna refunds**: the refund page says card payment methods including Pay by

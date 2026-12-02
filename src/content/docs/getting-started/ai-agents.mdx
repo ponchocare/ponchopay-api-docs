@@ -1,0 +1,103 @@
+---
+title: Integrate with an AI agent
+description: A default prompt for AI coding agents such as Claude Code, Cursor or Copilot, the docs in one file for agents to read, and what to check in the agent's work.
+sidebar:
+  label: Integrate with an AI agent
+  order: 2
+---
+
+import { Aside, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import AgentPrompt from '../../../components/AgentPrompt.astro';
+
+These docs are written so that an AI coding agent, such as Claude Code, Cursor, GitHub Copilot or
+Codex, can build a PonchoPay integration from them. Give your agent the prompt below. It points the
+agent at the docs and sets the rules that integrations most often get wrong.
+
+## Before you start
+
+<Steps>
+
+1. **Get a demo account.** The shared demo key creates payments but doesn't send webhooks. Email
+   [support@ponchopay.com](mailto:support@ponchopay.com) for your own, then follow
+   [Set up your account](/getting-started/introduction/#set-up-your-account) on demo.
+
+2. **Set two environment variables** where your app runs, so the agent never sees the key:
+
+   ```bash
+   PONCHOPAY_INTEGRATION_KEY=<your demo integration key>
+   PONCHOPAY_BASE_URL=https://demo.ponchopay.com/
+   ```
+
+3. **Start a tunnel** such as ngrok or Cloudflare Tunnel, so PonchoPay can send webhooks to your
+   machine. The agent will ask for its URL.
+
+4. **Copy the prompt** for your stack and give it to your agent with your code open. It will ask
+   what parents pay for and which location to use.
+
+5. **Set the URLs it gives you** in the demo admin under **Settings → API integration**.
+
+6. **Run the tests** under [Before you go live](/getting-started/testing/#before-you-go-live).
+
+</Steps>
+
+## The prompt
+
+Use the browser prompt if you add payment buttons to your pages with
+[`<pp-payment>`](/sdks/browser/). Otherwise pick the SDK for your server's language, or **No SDK**
+for any other language.
+
+<div class="pp-agent-prompt">
+<Tabs syncKey="lang">
+  <TabItem label="No SDK">
+    <AgentPrompt variant="http" />
+  </TabItem>
+  <TabItem label="Node.js">
+    <AgentPrompt variant="nodejs" />
+  </TabItem>
+  <TabItem label="PHP">
+    <AgentPrompt variant="php" />
+  </TabItem>
+  <TabItem label="Browser">
+    <AgentPrompt variant="browser" />
+  </TabItem>
+</Tabs>
+</div>
+
+<Aside type="danger" title="Never give the agent your production key">
+  Build on demo with your demo key in an environment variable. Don't paste any integration key into
+  the chat. When you go live, change the environment variables yourself.
+</Aside>
+
+## Docs for agents
+
+The whole site is available as plain text, following the [llms.txt](https://llmstxt.org/)
+convention:
+
+| File | What's in it |
+| --- | --- |
+| [`llms.txt`](/llms.txt) | An index with links to the other files. Start here. |
+| [`llms-full.txt`](/llms-full.txt) | Every page in one file, including all parameter tables. |
+| [`llms-small.txt`](/llms-small.txt) | Every page with notes and tips removed, for agents with less context. |
+
+## Check the agent's work
+
+Before you go live, check that the integration:
+
+- [ ] Reads the integration key from the environment, and the key isn't in browser code, logs or the
+      repository.
+- [ ] Reads the checkout URL from the `302` response's `Location` header.
+- [ ] Gives every payment and subscription a unique `metadata`.
+- [ ] Verifies each webhook's `signature` against the raw body before parsing it, and rejects a
+      missing or wrong signature.
+- [ ] Skips webhooks whose `id` it has already handled, and never moves an order backwards.
+- [ ] Changes orders only from webhooks, not from the
+      [redirects](/redirects/payment-completed/).
+- [ ] Allocates the place on [`payment_captured`](/webhooks/events/payment-captured/) and checks
+      `payment.amount` first.
+- [ ] Stores each subscription's plan and each scheduled payment's `payment.id`.
+
+## Tell us what went wrong
+
+If your agent got something wrong because the docs were unclear or missing something, tell us at
+[support@ponchopay.com](mailto:support@ponchopay.com). The prompt asks the agent to list what it had
+to guess: include that list.

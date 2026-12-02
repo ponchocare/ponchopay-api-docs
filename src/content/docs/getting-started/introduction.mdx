@@ -1,6 +1,6 @@
 ---
 title: Introduction
-description: How the PonchoPay API fits together, the environments, and how to set up your account and integration key.
+description: The parts of the PonchoPay API, the environments, and setting up your account and integration key.
 sidebar:
   order: 1
 ---
@@ -9,27 +9,19 @@ import { Aside, Steps, LinkCard, CardGrid } from '@astrojs/starlight/components'
 import enablePaymentMethods from '../../../assets/enable-payment-methods.png';
 import { Image } from 'astro:assets';
 
-The PonchoPay API lets your system take childcare payments through PonchoPay: cards, Pay by Bank,
-Tax-Free Childcare and childcare vouchers, in one checkout. You create payments and recurring
-payments from your server, send parents to the PonchoPay checkout, and PonchoPay tells you as each
-payment moves through its lifecycle.
+The PonchoPay API takes childcare payments by card, Pay by Bank, Tax-Free Childcare and childcare
+vouchers in one checkout. It has three parts:
 
-## How it fits together
+- **[Endpoints](/endpoints/initiate-payment/)** you call to create a payment or recurring payment
+  (subscription), check a location, or update, refund or cancel.
+- **[Webhooks](/webhooks/overview/)** PonchoPay sends your server as payments progress.
+- **[Redirects](/redirects/payment-completed/)** that send the parent back to your site when they've
+  paid or set up a recurring payment.
 
-The API has three kinds of connection:
-
-- **[Endpoints](/endpoints/initiate-payment/)** send information to PonchoPay: create a payment or
-  recurring payment, check a location, update, refund or cancel.
-- **[Webhooks](/webhooks/overview/)** send information from PonchoPay to your server as payments
-  progress: captured, completed, in bank, refunded and so on.
-- **[Redirects](/redirects/payment-completed/)** guide the parent from PonchoPay back to your site
-  when their payment is complete or their recurring payment is set up.
-
-You set your webhook and redirect URLs in the PonchoPay admin, under **Settings → API
-integration**.
-
-The [Node.js](/sdks/nodejs/) and [PHP](/sdks/php/) SDKs sign and send requests for you. The
+The [Node.js](/sdks/nodejs/) and [PHP](/sdks/php/) SDKs sign and send requests. The
 [browser](/sdks/browser/) SDK adds payment buttons to your pages, using a token from your server.
+
+Building with an AI coding agent? Start with [Integrate with an AI agent](/getting-started/ai-agents/).
 
 ## Environments
 
@@ -38,54 +30,50 @@ The [Node.js](/sdks/nodejs/) and [PHP](/sdks/php/) SDKs sign and send requests f
 | Demo        | `https://demo.ponchopay.com/api/` | https://demo.ponchopay.com/provider/admin |
 | Production  | `https://pay.ponchopay.com/api/`  | https://pay.ponchopay.com/provider/admin  |
 
-All requests must use HTTPS. Build and test against demo, where you can pay with
-[test cards and credentials](/getting-started/testing/), then switch the base URL and integration
-key for production.
+Build against demo with [test cards and credentials](/getting-started/testing/), then switch the
+base URL and integration key for production.
 
 <Aside title="Shared demo key">
-  This shared integration key lets you create payments on the demo environment, with the test
-  location URNs `INTTEST` and `INTTEST2`:
+  This key creates payments on demo, with the test location URNs `INTTEST` and `INTTEST2`:
 
   `8X8E9zZblEAV9A0PKcEdWk6j5FeLUkjHaLmuiXkfTPWnsw2CedX8pG1WY/ydKjs9`
 
-  To test webhooks, and to place test orders, you need a demo account created for you. Email
-  [support@ponchopay.com](mailto:support@ponchopay.com) to request one.
+  To place test orders and receive webhooks, email
+  [support@ponchopay.com](mailto:support@ponchopay.com) for your own demo account.
 </Aside>
 
 ## Set up your account
 
 <Steps>
 
-1. **Create your user account.** Open the admin for the environment (see the table above). When
-   asked to log in, choose **Sign up**, and use the email address you gave your account manager. If
-   you haven't given one, email your account manager or
-   [support@ponchopay.com](mailto:support@ponchopay.com).
+1. **Create your user account.** Open the admin for the environment and choose **Sign up**, using
+   the email address you gave your account manager. If you haven't given one, email your account
+   manager or [support@ponchopay.com](mailto:support@ponchopay.com).
 
 2. **Turn on payment methods.** In the admin settings
    ([demo](https://demo.ponchopay.com/provider/admin/settings),
-   [production](https://pay.ponchopay.com/provider/admin/settings)), turn on at least one payment
-   method: **Enable Tax-Free Childcare payments**, **Enable Childcare Vouchers payments** or
-   **Enable Credit/Debit Card payments**. You can't create payments until you do.
+   [production](https://pay.ponchopay.com/provider/admin/settings)), turn on at least one of
+   **Enable Tax-Free Childcare payments**, **Enable Childcare Vouchers payments** or **Enable
+   Credit/Debit Card payments**. You can't create payments until you do.
 
    <Image src={enablePaymentMethods} alt="The payment method settings, with a checkbox each to enable Tax-Free Childcare, Childcare Vouchers and Credit/Debit Card payments" width={440} />
 
-   Apple Pay is turned on for you. If you'd rather not accept it, tell your account manager.
-   Google Pay needs your Google payments `paymentId`:
-   [find it](https://support.google.com/paymentscenter/answer/7163092?hl=en-GB) and send it to your
-   account manager to get you set up.
+   Apple Pay is on by default. To turn it off, tell your account manager. For Google Pay, send your
+   account manager your Google payments
+   [`paymentId`](https://support.google.com/paymentscenter/answer/7163092?hl=en-GB).
 
 3. **Get your integration key.** In **Settings → API integration**, tick **Enable API
-   integration** and save. Refresh the page and copy the integration key.
+   integration**, save, refresh the page and copy the integration key.
 
-4. **Set your URLs.** On the same page, add the [webhook](/webhooks/overview/) URLs you want to
-   receive and your [redirect](/redirects/payment-completed/) URLs.
+4. **Set your URLs.** On the same page, add your [webhook](/webhooks/overview/) and
+   [redirect](/redirects/payment-completed/) URLs.
 
 </Steps>
 
 <Aside type="danger" title="Keep your integration key secret">
-  Your integration key is a 64-character string that signs every request and webhook. Keep it on
-  your server, for example in an environment variable. Never put it in browser code, a mobile app
-  or a public repository.
+  The 64-character integration key signs every request and webhook. Keep it on your server, for
+  example in an environment variable. Never put it in browser code, a mobile app or a public
+  repository.
 </Aside>
 
 ## Next steps
@@ -93,12 +81,22 @@ key for production.
 <CardGrid>
   <LinkCard
     title="Authentication"
-    description="How to sign requests with your integration key."
+    description="Sign requests with your integration key."
     href="/getting-started/authentication/"
   />
   <LinkCard
+    title="Integrate with an AI agent"
+    description="A prompt to give your coding agent."
+    href="/getting-started/ai-agents/"
+  />
+  <LinkCard
+    title="Payment lifecycle"
+    description="The webhook you get at each stage of a payment."
+    href="/getting-started/payment-lifecycle/"
+  />
+  <LinkCard
     title="Initiate a payment"
-    description="Create your first payment and send the parent to checkout."
+    description="Create your first payment."
     href="/endpoints/initiate-payment/"
   />
 </CardGrid>

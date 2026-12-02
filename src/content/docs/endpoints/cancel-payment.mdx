@@ -16,13 +16,11 @@ import ApiColumns from '../../../components/ApiColumns.astro';
 import Fields from '../../../components/Fields.astro';
 
 <ApiColumns>
-  Cancels a payment so the parent can no longer pay it, for example when a booking is cancelled
-  before the parent has paid. To give money back on a payment that's been paid, use
+  Cancels a payment so the parent can no longer pay it. To refund a paid payment, use
   [Refund a payment method](/endpoints/refund-payment-method/).
 
-  PonchoPay sends [`payment_cancelled`](/webhooks/events/payment-cancelled/) after the change. If
-  the parent hadn't selected a payment method yet, its `payment_methods` is empty and `method` is
-  `ponchopay`.
+  PonchoPay sends [`payment_cancelled`](/webhooks/events/payment-cancelled/). If the parent hadn't
+  selected a payment method, the webhook's `payment_methods` is empty and `method` is `ponchopay`.
 
   <Fragment slot="code">
     <Endpoint method="PUT" path="/api/payment/{id}/cancel" />
@@ -33,8 +31,7 @@ import Fields from '../../../components/Fields.astro';
 
 <ApiColumns>
   Send a [management JWT](/getting-started/authentication/#management-jwt) in the `Authorization`
-  header. There's no body, so `sig` is the hash of an empty string. The SDKs build the token for
-  you.
+  header. With no body, `sig` is the hash of an empty string. The SDKs build the JWT.
 
   <Fragment slot="code">
     ```http
@@ -49,16 +46,15 @@ import Fields from '../../../components/Fields.astro';
 <ApiColumns>
   <Fields schema="PaymentPath" />
 
-  This endpoint has no body.
-
   <Fragment slot="code">
     <Tabs syncKey="lang">
       <TabItem label="Node.js">
         ```ts
         import { Client } from '@ponchopay/pp-nodejs';
 
-        const client = new Client(process.env.PONCHOPAY_INTEGRATION_KEY);
-        // Demo: new Client(key, 'https://demo.ponchopay.com/')
+        // INTTEST is a demo location: use your demo key and base URL.
+        // In production, omit the base URL (defaults to https://pay.ponchopay.com/).
+        const client = new Client(process.env.PONCHOPAY_INTEGRATION_KEY, 'https://demo.ponchopay.com/');
 
         await client.cancelPayment('e2f4a6c8-0b1d-4e3f-9a5c-7d9e1b3c5f84', {
           urn: 'INTTEST',
@@ -72,8 +68,9 @@ import Fields from '../../../components/Fields.astro';
 
         use PonchoPay\Client;
 
-        $client = new Client(getenv('PONCHOPAY_INTEGRATION_KEY'));
-        // Demo: new Client($key, 'https://demo.ponchopay.com/')
+        // INTTEST is a demo location: use your demo key and base URL.
+        // In production, omit the base URL (defaults to https://pay.ponchopay.com/).
+        $client = new Client(getenv('PONCHOPAY_INTEGRATION_KEY'), 'https://demo.ponchopay.com/');
 
         $client->cancelPayment('e2f4a6c8-0b1d-4e3f-9a5c-7d9e1b3c5f84', [
             'urn' => 'INTTEST',
@@ -97,12 +94,13 @@ import Fields from '../../../components/Fields.astro';
 <ApiColumns>
   **`204 No Content`**: the payment was cancelled.
 
-  **`400 Bad Request`**: the payment couldn't be cancelled.
+  **`400 Bad Request`**: the payment has already taken money (a card charge or a Tax-Free Childcare
+  payment reference) or is in bank.
 
-  A payment that has already taken money (a card charge or a Tax-Free Childcare payment reference)
-  or is in bank can't be cancelled, and the request fails. An unknown payment ID returns `404`.
-  Requests with an invalid or expired token, or for a payment that isn't at one of the provider's
-  locations, are rejected.
+  **`404 Not Found`**: unknown payment ID.
+
+  An invalid or expired token, or a payment that isn't at one of the provider's locations, is
+  rejected.
 
   <Fragment slot="code">
     ```http title="Response"

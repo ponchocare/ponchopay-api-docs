@@ -1,14 +1,16 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import starlightLlmsTxt from 'starlight-llms-txt';
 import { unified } from '@astrojs/markdown-remark';
 import { rehypeBaseLinks } from './plugins/rehype-base-links.mjs';
 
-// The site is served from GitHub Pages. Until a custom domain is set up it lives at
-// https://ponchocare.github.io/ponchopay-api-docs/, so every URL needs the repo name as a
-// base path. With a custom domain, set SITE_URL to it and BASE_PATH to "/".
-const site = process.env.SITE_URL ?? 'https://ponchocare.github.io';
-const base = process.env.BASE_PATH ?? '/ponchopay-api-docs';
+// The site is served from GitHub Pages at https://docs.ponchopay.com/ (public/CNAME). The agent
+// prompt and llms.txt use this URL, so keep it the public address. To build for another host,
+// such as the GitHub Pages URL https://ponchocare.github.io/ponchopay-api-docs/, set SITE_URL and
+// BASE_PATH ("/ponchopay-api-docs").
+const site = process.env.SITE_URL ?? 'https://docs.ponchopay.com';
+const base = process.env.BASE_PATH ?? '/';
 
 export default defineConfig({
   site,
@@ -39,12 +41,34 @@ export default defineConfig({
         baseUrl: 'https://github.com/ponchocare/ponchopay-api-docs/edit/main/',
       },
       lastUpdated: true,
+      // /llms.txt, /llms-full.txt and /llms-small.txt for AI coding agents.
+      // See /getting-started/ai-agents/.
+      plugins: [
+        starlightLlmsTxt({
+          projectName: 'PonchoPay API',
+          details: [
+            'PonchoPay takes UK childcare payments (card, Pay by Bank, Tax-Free Childcare, childcare vouchers) in one hosted checkout.',
+            '',
+            '- Build against demo (https://demo.ponchopay.com/) before production (https://pay.ponchopay.com/).',
+            '- Amounts are integers in pence.',
+            '- Change order state only from signed webhooks, never from redirects.',
+            '- Webhook signatures are URL-safe Base64 HMAC-SHA256 of the raw body, without padding.',
+          ].join('\n'),
+          // The agent prompt is for people to copy, not for agents reading the docs to follow.
+          customSelectors: { all: ['.pp-agent-prompt'] },
+          promote: ['index*', 'getting-started/**'],
+          demote: ['objects/**'],
+        }),
+      ],
       sidebar: [
         {
           label: 'Get started',
           items: [
             { label: 'Introduction', slug: 'getting-started/introduction' },
+            { label: 'Integrate with an AI agent', slug: 'getting-started/ai-agents' },
             { label: 'Authentication', slug: 'getting-started/authentication' },
+            { label: 'Payment lifecycle', slug: 'getting-started/payment-lifecycle' },
+            { label: 'Subscription lifecycle', slug: 'getting-started/subscription-lifecycle' },
             { label: 'Testing', slug: 'getting-started/testing' },
           ],
         },

@@ -118,6 +118,36 @@ header.header {
   font-weight: 600;
 }
 
+/* "On this page": Starlight makes it at least as wide as the navigation and gives it half the
+   spare space, which squeezes the content on mid-sized screens. Fix its width instead (longer
+   headings wrap) and centre the content in the space that's left. The panel inside is
+   position: fixed, so it needs the same width or it runs off the edge of the window. */
+@media (min-width: 72rem) {
+  :root {
+    --pp-toc-width: 13rem;
+  }
+  .right-sidebar-container,
+  .right-sidebar {
+    width: var(--pp-toc-width);
+  }
+  /* Starlight sizes the panel's content from the navigation's width; fit it to the panel. */
+  .right-sidebar-panel .sl-container {
+    width: auto;
+    max-width: 100%;
+  }
+  [data-has-sidebar][data-has-toc] .main-pane {
+    --sl-content-margin-inline: auto;
+    width: calc(100% - var(--pp-toc-width));
+  }
+}
+
+/* From 80rem there's room for a wider "On this page" without squeezing the content. */
+@media (min-width: 80rem) {
+  :root {
+    --pp-toc-width: 15rem;
+  }
+}
+
 /* ---------- Cards, asides, buttons: the chunky outline + hard shadow ---------- */
 
 .card,
@@ -230,8 +260,9 @@ header.header {
   border-bottom: 1px solid var(--sl-color-gray-5);
   vertical-align: top;
 }
-/* Field reference tables: give the description column the room. */
-.sl-markdown-content :is(th, td):last-child:not(:first-child) {
+/* Two-column tables (a name and its description): give the description the room. Wider tables,
+   such as the lifecycle stages, share the width by content. */
+.sl-markdown-content :is(th, td):last-child:nth-child(2) {
   width: 55%;
 }
 .sl-markdown-content tr:last-child td {
@@ -241,8 +272,19 @@ header.header {
   background-color: var(--sl-color-gray-6);
   font-weight: 600;
 }
-.sl-markdown-content td:first-child code {
+/* Code in tables wraps (error messages, SDK signatures, long field names) so a table never spills
+   out of its column; a name only breaks mid-word when it can't fit otherwise. */
+.sl-markdown-content td code {
+  overflow-wrap: anywhere;
+}
+/* Lifecycle stage names ("3. Reported complete") stay on one line. */
+.sl-markdown-content td:first-child strong {
   white-space: nowrap;
+}
+/* Linked names (webhook events such as `payment_reported_complete`) stay on one line. */
+.sl-markdown-content td a code {
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 /* On narrow screens, wide tables scroll sideways instead of widening the page. */
 @media (max-width: 50rem) {

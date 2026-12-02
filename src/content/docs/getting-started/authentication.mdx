@@ -1,6 +1,6 @@
 ---
 title: Authentication
-description: How to sign requests to PonchoPay with your integration key, and how to check that webhooks come from PonchoPay.
+description: Sign requests to PonchoPay with your integration key, and verify the signatures on webhooks.
 tableOfContents: false
 sidebar:
   order: 2
@@ -14,8 +14,7 @@ import { Image } from 'astro:assets';
 import jwtIoCheck from '../../../assets/jwt-io-check.png';
 
 <ApiColumns>
-  Everything is signed with your [integration key](/getting-started/introduction/#set-up-your-account),
-  in one of three ways depending on what you're doing:
+  Everything is signed with your [integration key](/getting-started/introduction/#set-up-your-account).
 
   | Used for | How it's signed |
   | --- | --- |
@@ -23,8 +22,8 @@ import jwtIoCheck from '../../../assets/jwt-io-check.png';
   | [Validate location](/endpoints/validate-location/), [update](/endpoints/update-payment-method/), [refund](/endpoints/refund-payment-method/) and cancel endpoints | A [JWT](#management-jwt) in the `Authorization` header |
   | [Webhooks](/webhooks/overview/) PonchoPay sends you | A [`signature` header](#webhook-signatures) you check |
 
-  The [Node.js](/sdks/nodejs/) and [PHP](/sdks/php/) SDKs create tokens and JWTs for you, and the
-  Node.js SDK also verifies webhooks.
+  The [Node.js](/sdks/nodejs/) and [PHP](/sdks/php/) SDKs create tokens and JWTs. The PHP SDK also
+  verifies webhooks. In Node.js, [verify them by hand](/sdks/nodejs/#handle-webhooks).
 
   <Aside type="danger" title="Keep your integration key on your server">
     Compute tokens on your server. Never put the integration key in browser code, a mobile app or a
@@ -35,8 +34,7 @@ import jwtIoCheck from '../../../assets/jwt-io-check.png';
 ## Initiation token
 
 <ApiColumns>
-  Requests that create a payment or recurring payment include a `token` field, computed from your
-  integration key and the request's `metadata`:
+  The `token` field is computed from your integration key and the request's `metadata`:
 
   ```txt
   token = base64( sha256( metadata + "." + integrationKey ) )
@@ -44,10 +42,10 @@ import jwtIoCheck from '../../../assets/jwt-io-check.png';
 
   - `sha256` gives the raw digest (bytes, not hex).
   - `base64` is standard Base64, with padding.
-  - The token changes with `metadata`, so compute one for each request.
+  - Compute a token for each request's `metadata`.
 
-  These requests can come from the browser (a form or the `<pp-payment>` web component). Compute
-  the token on your server and render it into the page.
+  If the request comes from the browser (a form or the `<pp-payment>` web component), compute the
+  token on your server and render it into the page.
 
   <Fragment slot="code">
     <Tabs syncKey="lang">
@@ -93,41 +91,54 @@ import jwtIoCheck from '../../../assets/jwt-io-check.png';
 ## Management JWT
 
 <ApiColumns>
-  Validate location, and the endpoints that change existing payments and recurring payments,
-  expect a short-lived
-  [JSON Web Token](https://datatracker.ietf.org/doc/html/rfc7519) in the `Authorization` header:
+  Send a short-lived [JSON Web Token](https://datatracker.ietf.org/doc/html/rfc7519) in the
+  `Authorization` header:
 
   ```http
   Authorization: Bearer <jwt>
   ```
 
-  Sign it with **HS256**, using the raw SHA-256 digest of your integration key as the secret. Its
-  payload has these claims:
+  Sign it with **HS256**, using the raw SHA-256 digest of your integration key as the secret, with
+  these claims:
 
   <Fields schema="JwtClaims" />
 
-  Create a new token for each request, right before you send it, from the exact body you'll send.
-  If you change the body after signing, `sig` won't match.
+  Create a new token for each request, just before sending it, from the exact body you'll send.
 
   ### Example token
 
-  This is an example of a management JWT. It's for checking only: demo and production reject it.
+  Demo and production reject this token.
 
   ```txt
   eyJhbGciOiJIUzI1NiJ9.eyJ1cm4iOiJJVVhmWUV3YyIsImVtYWlsIjoiaGVscEBwb25jaG9wYXkuY29tIiwic2lnIjoiZ3k5NFl6UWlyY2R6bGY1aEljWUJabmRkVldRZmpwOXNCWVRlL0x1b3lRYz0iLCJpYXQiOjE3NDQ3OTMwNjUsImV4cCI6MTc0NDc5MzA3MH0.jKhrWDOKKJkmaG3b2hf0f-dfHWcohyndsI340X4JjxI
   ```
 
-  ### Check a token with jwt.io
+  ### Check the example token with jwt.io
 
-  1. Paste the token into the **Encoded value** box on [jwt.io](https://jwt.io). The **Decoded
-     header** and **Decoded payload** show what's inside, but the token isn't validated yet.
-  2. To validate it, paste the encoded hashed key into **JWT signature verification**. For the
-     example token above it's `nmlPGFX7EQ0kI16vPP0GUZUL9I2ZfR2ebZtam0ZB36U`. For your own tokens,
-     SHA-256 hash your integration key and base64url-encode the result.
-  3. Set **Encoding format** to `base64url`. jwt.io should show the token as valid with its
-     signature verified:
+  1. Paste the example token into **Encoded value** on [jwt.io](https://jwt.io).
+  2. Paste the example's encoded hashed key into **JWT signature verification**:
+     `nmlPGFX7EQ0kI16vPP0GUZUL9I2ZfR2ebZtam0ZB36U`.
+  3. Set **Encoding format** to `base64url`. jwt.io shows the signature as verified:
 
   <Image src={jwtIoCheck} alt="jwt.io showing the example token decoded, with Valid JWT and Signature Verified, the secret pasted in and the encoding format set to base64url" />
+
+  ### Check your own tokens locally
+
+  Don't paste your own tokens, integration key or its hash into jwt.io or any other website. Anyone
+  with the hashed key can sign management requests as you. This script decodes a token and checks
+  its signature against `PONCHOPAY_INTEGRATION_KEY`:
+
+  ```js title="check-jwt.mjs"
+  // node check-jwt.mjs "<jwt>"
+  import { createHash, createHmac } from 'node:crypto';
+
+  const [header, payload, signature] = process.argv[2].split('.');
+  const secret = createHash('sha256').update(process.env.PONCHOPAY_INTEGRATION_KEY).digest();
+  const expected = createHmac('sha256', secret).update(`${header}.${payload}`).digest('base64url');
+
+  console.log(JSON.parse(Buffer.from(payload, 'base64url').toString()));
+  console.log(expected === signature ? 'Signature verified' : 'Signature does not match');
+  ```
 
   <Fragment slot="code">
     <Tabs syncKey="lang">
@@ -194,11 +205,9 @@ import jwtIoCheck from '../../../assets/jwt-io-check.png';
 ## Webhook signatures
 
 <ApiColumns>
-  Every webhook has a `signature` header: the HMAC-SHA256 of the raw request body, using your
-  integration key, encoded as URL-safe Base64 without padding. Check it before you trust the body.
-
-  See [verify and handle webhooks](/webhooks/overview/#verify-and-handle-webhooks) for code in
-  each language.
+  Each webhook's `signature` header is the HMAC-SHA256 of the raw request body, keyed with your
+  integration key, in URL-safe Base64 without padding. Verify it before you use the body. Code for each
+  language: [verify and handle webhooks](/webhooks/overview/#verify-and-handle-webhooks).
 
   <Fragment slot="code">
     ```txt

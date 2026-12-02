@@ -17,9 +17,8 @@ import Fields from '../../../components/Fields.astro';
 import Example from '../../../components/Example.astro';
 
 <ApiColumns>
-  Checks that a location is set up to take payments: whether it's verified, and which payment
-  methods are turned on. Call it when a provider connects their PonchoPay location to your system,
-  so you can show them what's missing before any parent tries to pay.
+  Checks whether a location is verified and which payment methods are turned on. Call it when a
+  provider connects a location to your system.
 
   <Fragment slot="code">
     <Endpoint method="GET" path="/api/integration/validate" />
@@ -30,8 +29,8 @@ import Example from '../../../components/Example.astro';
 
 <ApiColumns>
   Send a [management JWT](/getting-started/authentication/#management-jwt) in the `Authorization`
-  header. Its `urn` claim is the location to check. There's no body, so `sig` is the hash of an
-  empty string. The SDKs build the token for you.
+  header. Its `urn` claim is the location to check. With no body, `sig` is the hash of an empty
+  string. The SDKs build the JWT.
 
   <Fragment slot="code">
     ```http
@@ -44,7 +43,7 @@ import Example from '../../../components/Example.astro';
 ## Request
 
 <ApiColumns>
-  This endpoint takes no parameters. The location comes from the token's `urn` claim.
+  No parameters.
 
   <Fragment slot="code">
     <Tabs syncKey="lang">
@@ -52,8 +51,9 @@ import Example from '../../../components/Example.astro';
         ```ts
         import { Client } from '@ponchopay/pp-nodejs';
 
-        const client = new Client(process.env.PONCHOPAY_INTEGRATION_KEY);
-        // Demo: new Client(key, 'https://demo.ponchopay.com/')
+        // INTTEST is a demo location: use your demo key and base URL.
+        // In production, omit the base URL (defaults to https://pay.ponchopay.com/).
+        const client = new Client(process.env.PONCHOPAY_INTEGRATION_KEY, 'https://demo.ponchopay.com/');
 
         const status = await client.validateLocationUrn({
           urn: 'INTTEST',
@@ -71,8 +71,9 @@ import Example from '../../../components/Example.astro';
 
         use PonchoPay\Client;
 
-        $client = new Client(getenv('PONCHOPAY_INTEGRATION_KEY'));
-        // Demo: new Client($key, 'https://demo.ponchopay.com/')
+        // INTTEST is a demo location: use your demo key and base URL.
+        // In production, omit the base URL (defaults to https://pay.ponchopay.com/).
+        $client = new Client(getenv('PONCHOPAY_INTEGRATION_KEY'), 'https://demo.ponchopay.com/');
 
         $status = $client->validateLocationUrn([
             'urn' => 'INTTEST',
@@ -102,8 +103,7 @@ import Example from '../../../components/Example.astro';
 
   <Fields schema="ValidateLocation" />
 
-  **`401 Unauthorized`**: the token is invalid or has expired, or the `urn` isn't one of your
-  locations.
+  **`401 Unauthorized`**: the token is invalid or expired, or the `urn` isn't one of your locations.
 
   <Fragment slot="code">
     <Example schema="ValidateLocation" title="Response" />
