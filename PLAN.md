@@ -234,8 +234,8 @@ documented (the second corrected on 25 Nov 2026 to follow the code):
 
 1. ~~**Gellix licence**~~: resolved 2 Dec 2026. The repo no longer holds Gellix. `src/styles/fonts.css`
    loads it from pay.ponchopay.com, which needs that server to send docs.ponchopay.com an
-   `Access-Control-Allow-Origin` header (PP-1757, ponchocare/ponchopay#1263). Until it does, and
-   anywhere other than docs.ponchopay.com, the site falls back to bundled Plus Jakarta Sans (OFL).
+   `Access-Control-Allow-Origin` header (PP-1757, ponchocare/ponchopay#1263). Anywhere other than
+   docs.ponchopay.com, the site uses system fonts.
 2. ~~**Custom domain**~~: resolved 2 Dec 2026. `docs.ponchopay.com`, the default in
    `astro.config.mjs`, with `public/CNAME`. Needs a DNS `CNAME` record to `ponchocare.github.io` and
    the domain set in the repo's Settings → Pages.
