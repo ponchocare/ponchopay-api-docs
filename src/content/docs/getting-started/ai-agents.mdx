@@ -92,7 +92,8 @@ Before you go live, check that the integration:
 - [ ] Skips webhooks whose `id` it has already handled, and never moves an order backwards.
 - [ ] Changes orders only from webhooks, not from the
       [redirects](/redirects/payment-completed/).
-- [ ] Allocates the place on [`payment_captured`](/webhooks/events/payment-captured/) and checks
+- [ ] Allocates the place on [`payment_captured`](/webhooks/events/payment-captured/) for one-off
+      payments, and on `payment_completed` for scheduled subscription payments, checking
       `payment.amount` first.
 - [ ] Stores each subscription's plan and each scheduled payment's `payment.id`.
 

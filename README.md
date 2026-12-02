@@ -12,7 +12,7 @@ pnpm install
 pnpm dev
 ```
 
-The site runs at http://localhost:4321/ponchopay-api-docs/.
+The site runs at http://localhost:4321/.
 
 ## Write content
 

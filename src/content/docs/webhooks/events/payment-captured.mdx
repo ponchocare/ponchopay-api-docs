@@ -1,6 +1,6 @@
 ---
 title: Payment captured
-description: "Sent when the money is taken or, with payment guarantee turned on, a card is left as a guarantee."
+description: "Sent when the money is taken or, with payment guarantee turned on, a card is left as a guarantee. For a scheduled subscription payment, sent before the charge."
 tableOfContents: false
 sidebar:
   order: 1
@@ -14,7 +14,7 @@ import Fields from '../../../../components/Fields.astro';
 import Example from '../../../../components/Example.astro';
 
 <ApiColumns>
-  Sent when the payment is secured:
+  For a one-off payment, sent when the payment is secured:
 
   - **Card, Pay by Bank or Express Tax-Free Childcare**: the money is taken.
     [`payment_completed`](/webhooks/events/payment-completed/) follows within seconds.
@@ -23,6 +23,12 @@ import Example from '../../../../components/Example.astro';
     sent with payment guarantee turned on.
 
   [Allocate the place](/getting-started/payment-lifecycle/#when-to-allocate-the-place) now.
+
+  For a [scheduled subscription payment](/getting-started/subscription-lifecycle/#each-scheduled-payment),
+  it's sent when PonchoPay creates the payment, before it charges the card or Tax-Free Childcare
+  account. If the charge fails, the payment stays captured while PonchoPay retries over several
+  days. Wait for [`payment_completed`](/webhooks/events/payment-completed/) before treating a
+  scheduled payment as paid.
 
   <Fragment slot="code">
     <Event name="payment_captured" setting="Payment captured" />

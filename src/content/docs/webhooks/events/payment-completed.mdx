@@ -18,7 +18,10 @@ import Example from '../../../../components/Example.astro';
   Sent when the payment is confirmed:
 
   - **Card, Pay by Bank or Express Tax-Free Childcare**: within seconds of
-    [`payment_captured`](/webhooks/events/payment-captured/).
+    [`payment_captured`](/webhooks/events/payment-captured/) in checkout. For a
+    [scheduled subscription payment](/getting-started/subscription-lifecycle/#each-scheduled-payment),
+    when the charge succeeds. If it fails, PonchoPay retries over several days, so this can come
+    days after `payment_captured`, or never.
   - **Standard Tax-Free Childcare or childcare vouchers**: when PonchoPay finds the money in the
     provider's bank, usually within hours for Tax-Free Childcare.
     [`payment_reported_complete`](/webhooks/events/payment-reported-complete/) comes first.

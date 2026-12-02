@@ -31,7 +31,8 @@ import WebhookHandler from '../../../partials/WebhookHandler.mdx';
 <ApiColumns>
   1. [`payment_captured`](/webhooks/events/payment-captured/): the money is taken, or a card is
      left as a guarantee (Standard Tax-Free Childcare and vouchers, with payment guarantee turned
-     on).
+     on). For a scheduled subscription payment, it's sent before the charge, so wait for
+     `payment_completed`.
   2. [`payment_reported_complete`](/webhooks/events/payment-reported-complete/): the parent says
      they've paid outside PonchoPay.
   3. [`payment_completed`](/webhooks/events/payment-completed/): the payment is confirmed. For

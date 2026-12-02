@@ -60,6 +60,8 @@ export default defineConfig({
           ].join('\n'),
           // The agent prompt is for people to copy, not for agents reading the docs to follow.
           customSelectors: { all: ['.pp-agent-prompt'] },
+          // Keep <details> in llms-small.txt: nested parameters (child schemas) are inside them.
+          minify: { details: false },
           promote: ['index*', 'getting-started/**'],
           demote: ['objects/**'],
         }),

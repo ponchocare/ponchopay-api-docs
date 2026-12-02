@@ -62,7 +62,8 @@ payment_in_bank
 
 If the payment fails, PonchoPay tries again the next day, then 2 days later, then 3 days later,
 emailing the parent and you each time. It stops after 4 attempts. No webhook is sent for a failed
-attempt. The payment stays captured until it's paid.
+attempt. The payment stays captured until it's paid, so for a scheduled payment `payment_captured`
+doesn't mean the money is taken: wait for `payment_completed`.
 
 If the parent then updates their payment details, PonchoPay cancels each failed payment and creates
 a replacement, which it tries to take the next morning. You get `payment_cancelled` for the failed

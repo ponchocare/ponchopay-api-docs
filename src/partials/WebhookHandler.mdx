@@ -130,8 +130,9 @@ import ApiColumns from '../components/ApiColumns.astro';
         def verify_and_parse(raw_body: bytes, signature: str) -> dict:
             key = os.environ["PONCHOPAY_INTEGRATION_KEY"].encode("utf-8")
             digest = hmac.new(key, raw_body, hashlib.sha256).digest()
-            expected = base64.urlsafe_b64encode(digest).rstrip(b"=").decode()
-            if not hmac.compare_digest(expected, signature or ""):
+            expected = base64.urlsafe_b64encode(digest).rstrip(b"=")
+            # Compare bytes: compare_digest raises TypeError on non-ASCII strings.
+            if not hmac.compare_digest(expected, (signature or "").encode("utf-8")):
                 raise ValueError("Invalid signature")
             return json.loads(raw_body)
 

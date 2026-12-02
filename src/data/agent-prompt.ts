@@ -74,7 +74,7 @@ Use PONCHOPAY_BASE_URL=https://demo.ponchopay.com/ until I say otherwise. Produc
 4. Verify every webhook before parsing it: HMAC-SHA256 of the raw body keyed with the integration key, as URL-safe Base64 without padding, compared in constant time with the signature header. Reply 401 if it's missing or wrong.
 5. Webhooks can arrive more than once and out of order. Skip an id you've already handled, only ever move an order forward, and reply 2xx quickly.
 6. Change order state only from webhooks. The redirects come from the parent's browser and aren't signed: use them only to show a status page, and follow provider_redirect only if it matches a URL you stored.
-7. Allocate the place on payment_captured, mark the order paid on payment_completed and reconciled on payment_in_bank. Check payment.amount against the order before allocating.
+7. For one-off payments, allocate the place on payment_captured. For scheduled subscription payments, payment_captured is sent before the charge and stays if it fails, so allocate on payment_completed. Mark the order paid on payment_completed and reconciled on payment_in_bank. Check payment.amount against the order before allocating.
 8. For subscriptions, store the amount, repetition and ending yourself. Mark the subscription active on recurring_payment_set_up. Each scheduled payment sends payment webhooks with the subscription's metadata and a new payment.id: store each one.
 9. Handle payment_cancelled, payment_refunded, payment_updated and recurring_payment_cancel. For refunds, cancellations and updates, use only the endpoints in the docs.
 10. Write tests for webhook verification (valid, wrong signature, missing header, duplicate id) and for each state change.

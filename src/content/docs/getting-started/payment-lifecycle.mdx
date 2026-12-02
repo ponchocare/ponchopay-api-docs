@@ -25,6 +25,10 @@ After you [initiate a payment](/endpoints/initiate-payment/), PonchoPay reports 
 Allocate the place on `payment_captured`. By then the money is taken or, for Standard Tax-Free
 Childcare and vouchers, the parent has left a card you can charge if the money doesn't arrive.
 
+This is for one-off payments. A scheduled subscription payment sends `payment_captured` before the
+charge, so wait for `payment_completed`: see
+[Subscription lifecycle](/getting-started/subscription-lifecycle/#each-scheduled-payment).
+
 You can wait for `payment_completed` instead. For Standard Tax-Free Childcare and vouchers, that
 means holding the place for hours or days, which slows down managing availability.
 
