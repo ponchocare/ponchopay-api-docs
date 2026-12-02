@@ -193,7 +193,7 @@ export const schemas = {
         enum: [
           { value: 'payment_captured', description: 'Payment secured. The parent paid by card, Pay by Bank or Express Tax-Free Childcare, or left a card as a guarantee for Standard Tax-Free Childcare or vouchers (only with payment guarantee on). For a scheduled subscription payment, sent before the charge.' },
           { value: 'payment_updated', description: 'Amount or a payment method changed.' },
-          { value: 'payment_reported_complete', description: "Parent says they've paid with Standard Tax-Free Childcare or childcare vouchers, outside PonchoPay." },
+          { value: 'payment_reported_complete', description: "Parent says they've paid with Standard Tax-Free Childcare or childcare vouchers, outside PonchoPay. Sent automatically for a scheduled subscription payment." },
           { value: 'payment_completed', description: 'Payment confirmed. Standard Tax-Free Childcare and vouchers on the current lifecycle are confirmed once found in the bank.' },
           { value: 'payment_in_bank', description: "PonchoPay found the payment in the provider's bank account." },
           { value: 'payment_refunded', description: 'Payment fully or partly refunded.' },

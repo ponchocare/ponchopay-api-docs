@@ -34,7 +34,8 @@ import WebhookHandler from '../../../partials/WebhookHandler.mdx';
      on). For a scheduled subscription payment, it's sent before the charge, so wait for
      `payment_completed`.
   2. [`payment_reported_complete`](/webhooks/events/payment-reported-complete/): the parent says
-     they've paid outside PonchoPay.
+     they've paid outside PonchoPay. For a scheduled subscription payment, PonchoPay sends it
+     automatically on the scheduled date.
   3. [`payment_completed`](/webhooks/events/payment-completed/): the payment is confirmed. For
      Standard Tax-Free Childcare and vouchers, that's when PonchoPay finds the money in the bank, usually within
      hours for Tax-Free Childcare and a few days for vouchers.

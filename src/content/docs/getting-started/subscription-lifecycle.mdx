@@ -83,6 +83,9 @@ payment_captured + payment_reported_complete
 payment_completed + payment_in_bank
 ```
 
+PonchoPay sends `payment_reported_complete` itself on the scheduled date: the parent doesn't report
+each payment. Treat the payment as pending until `payment_completed`.
+
 On the [legacy lifecycle](/webhooks/overview/#payment-lifecycle), `payment_completed` is sent on the
 scheduled date instead, with no `payment_reported_complete`.
 

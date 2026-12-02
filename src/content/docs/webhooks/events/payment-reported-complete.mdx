@@ -1,6 +1,6 @@
 ---
 title: Payment reported complete
-description: "Sent when the parent says they've paid with Standard Tax-Free Childcare or vouchers."
+description: "Sent when the parent says they've paid with Standard Tax-Free Childcare or vouchers, or automatically for a scheduled subscription payment."
 tableOfContents: false
 sidebar:
   order: 2
@@ -16,6 +16,10 @@ import Example from '../../../../components/Example.astro';
 <ApiColumns>
   Sent when the parent says they've paid with Standard Tax-Free Childcare or childcare vouchers on
   the government's or voucher provider's site.
+
+  For a [scheduled subscription payment](/getting-started/subscription-lifecycle/#standard-tax-free-childcare-and-childcare-vouchers), PonchoPay sends it
+  automatically with `payment_captured` on the scheduled date. The parent pays by a regular payment
+  from their account and doesn't report each one.
 
   PonchoPay hasn't seen the money yet. Treat the payment as pending until
   [`payment_completed`](/webhooks/events/payment-completed/), sent when PonchoPay finds the money in
