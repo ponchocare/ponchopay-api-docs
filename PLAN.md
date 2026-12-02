@@ -241,9 +241,11 @@ documented (the second corrected on 25 Nov 2026 to follow the code):
    the domain set in the repo's Settings → Pages.
 3. ~~**SDK `initiateSubscription`**~~: resolved 25 Nov 2026. pp-nodejs 2.0.0 and pp-php 1.6.0
    (released 24 Nov 2026) call `/api/integration/generic/subscription/redirect`.
-4. **Pay by Bank and Klarna refunds**: the refund page says card payment methods including Pay by
-   Bank and Klarna can be refunded. Confirm.
-5. **Commit and push**: nothing has been committed. Pushing to `main` deploys the site.
+4. ~~**Pay by Bank and Klarna refunds**~~: resolved 2 Dec 2026. Both can be refunded: PonchoPay
+   refunds them through Adyen like card payments (`subsidy/manager.ts`, `adyen.banker.ts`), and the
+   team confirmed Adyen completes them.
+5. ~~**Commit and push**~~: resolved. The work is on `docs/starlight-site` (PR #1). Merging to
+   `main` deploys the site.
 
 ## SDK issues found while documenting (for the SDK repos, not the docs)
 
