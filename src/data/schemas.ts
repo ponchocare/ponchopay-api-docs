@@ -132,7 +132,7 @@ export const schemas = {
         type: 'integer',
         example: 500,
         description:
-          "Minimum card payment, in pence, up to the payment's `amount`. Card payments must be on for the provider.",
+          "Minimum Card payment, in pence, up to the payment's `amount`. Card payments must be on for the provider.",
       },
     ],
   },
@@ -191,7 +191,7 @@ export const schemas = {
         example: 'payment_completed',
         description: 'Event type.',
         enum: [
-          { value: 'payment_captured', description: 'Payment secured. The parent paid by card, Pay by Bank or Express Tax-Free Childcare, or left a card as a guarantee for Standard Tax-Free Childcare or vouchers (only with payment guarantee on). For a scheduled subscription payment, sent before the charge.' },
+          { value: 'payment_captured', description: 'Payment secured. The parent paid by Card, Pay by Bank or Express Tax-Free Childcare, or left a card as a guarantee for Standard Tax-Free Childcare or vouchers (only with payment guarantee on). For a scheduled subscription payment, sent before the charge.' },
           { value: 'payment_updated', description: 'Amount or a payment method changed.' },
           { value: 'payment_reported_complete', description: "Parent says they've paid with Standard Tax-Free Childcare or Childcare Vouchers, outside PonchoPay. Sent automatically for a scheduled subscription payment." },
           { value: 'payment_completed', description: 'Payment confirmed. Standard Tax-Free Childcare and vouchers on the current lifecycle are confirmed once found in the bank.' },
@@ -507,7 +507,7 @@ export const schemas = {
         name: 'card_payments_enabled',
         type: 'boolean',
         example: true,
-        description: 'Whether the location can take card and bank payments.',
+        description: 'Whether the location can take Card and bank payments.',
       },
       {
         name: 'childcare_voucher_payments_enabled',

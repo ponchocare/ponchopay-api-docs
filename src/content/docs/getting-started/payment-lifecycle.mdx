@@ -15,7 +15,7 @@ After you [initiate a payment](/endpoints/initiate-payment/), PonchoPay reports 
 | Stage | What's happened | Webhook | What to do |
 | --- | --- | --- | --- |
 | **1. Created** | You called Initiate a payment and got a checkout URL. | None | Store the payment against your order, keyed by `metadata`, and send the parent to the checkout URL. |
-| **2. Captured** | The parent paid by card, Pay by Bank or Express Tax-Free Childcare. Or, for Standard Tax-Free Childcare or vouchers, they left a card as a guarantee. | [`payment_captured`](/webhooks/events/payment-captured/) | [Allocate the place](#when-to-allocate-the-place). |
+| **2. Captured** | The parent paid by Card, Pay by Bank or Express Tax-Free Childcare. Or, for Standard Tax-Free Childcare or vouchers, they left a card as a guarantee. | [`payment_captured`](/webhooks/events/payment-captured/) | [Allocate the place](#when-to-allocate-the-place). |
 | **3. Reported complete** | Standard Tax-Free Childcare and vouchers only. The parent says they've paid outside PonchoPay. | [`payment_reported_complete`](/webhooks/events/payment-reported-complete/) | Show the payment as pending. |
 | **4. Complete** | PonchoPay has confirmed the money. | [`payment_completed`](/webhooks/events/payment-completed/) | Mark the order as paid. Allocate the place if you waited for this event. |
 | **5. In bank** | PonchoPay found the money in the provider's bank account. | [`payment_in_bank`](/webhooks/events/payment-in-bank/) | Mark the payment as reconciled. |
@@ -67,7 +67,7 @@ payment_completed + payment_in_bank
 
 With payment guarantee turned off, the parent leaves no card and you don't get `payment_captured`.
 
-A payment split across payment methods, for example vouchers with a card top-up, follows this path
+A payment split across payment methods, for example vouchers with a Card top-up, follows this path
 and is complete only when all of it is.
 
 ### If the parent doesn't pay

@@ -197,7 +197,7 @@ Deliberate differences kept, because the code shows Notion was wrong or incomple
   updated, and a request that changes nothing is a no-op. The `Invalid data` message mapped in the
   controller is never raised (`IsNotChildcareVoucherError` is never thrown), so it isn't listed.
 - **Captured events and payment guarantee**: Notion says captured events aren't sent when payment
-  guarantee is off. The code always sends `payment_captured` for card, Pay by Bank and Express TFC
+  guarantee is off. The code always sends `payment_captured` for Card, Pay by Bank and Express TFC
   (`IntentManager.paymentCaptured` only records why the guarantee was skipped), and sends
   `recurring_payment_captured` for card recurring payments too, just before
   `recurring_payment_set_up` (`preauth.recursion.eventProcessor.ts`). The guarantee caveat is kept

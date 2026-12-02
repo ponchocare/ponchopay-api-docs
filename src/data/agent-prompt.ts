@@ -47,7 +47,7 @@ Add payment buttons with the <pp-payment> and <pp-subscription> web components f
 export function agentPrompt(variant: AgentPromptVariant, docsUrl: string): string {
   const docs = docsUrl.endsWith('/') ? docsUrl : `${docsUrl}/`;
 
-  return `Add PonchoPay payments to this codebase. PonchoPay is a UK childcare payments platform: parents pay by card, Pay by Bank, Tax-Free Childcare or Childcare Vouchers in one hosted checkout, and PonchoPay sends webhooks as each payment progresses.
+  return `Add PonchoPay payments to this codebase. PonchoPay is a UK childcare payments platform: parents pay by Card, Pay by Bank, Tax-Free Childcare or Childcare Vouchers in one hosted checkout, and PonchoPay sends webhooks as each payment progresses.
 
 ## Read the docs first
 - All the docs in one file: ${docs}llms-full.txt

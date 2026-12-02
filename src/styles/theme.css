@@ -301,3 +301,10 @@ header.header {
     transform: none;
   }
 }
+
+/* Home page: Starlight's hero bottom padding (up to 10rem) leaves a big gap above the content. */
+@media (min-width: 50rem) {
+  .hero {
+    padding-bottom: 1.5rem;
+  }
+}

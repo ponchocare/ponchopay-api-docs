@@ -23,7 +23,7 @@ recurring payment (subscription) once. PonchoPay then takes each payment on sche
 | **2. Captured** | The parent left a card to pay with, or as a guarantee for Tax-Free Childcare or vouchers. | [`recurring_payment_captured`](/webhooks/events/recurring-payment-captured/) | Nothing yet. |
 | **3. Set up** | PonchoPay can take the payments. The parent is sent to your [Subscription set up](/redirects/subscription-set-up/) redirect URL. | [`recurring_payment_set_up`](/webhooks/events/recurring-payment-set-up/) | Mark the membership or plan as active. |
 
-For card subscriptions, `recurring_payment_captured` comes just before `recurring_payment_set_up`.
+For Card subscriptions, `recurring_payment_captured` comes just before `recurring_payment_set_up`.
 You don't get it for Express Tax-Free Childcare, or for Standard Tax-Free Childcare and vouchers when
 payment guarantee is turned off.
 
@@ -50,7 +50,7 @@ the payment methods the parent chose at set-up.
 
 PonchoPay charges the card, or pays from the Tax-Free Childcare account, straight away.
 
-```txt title="Each payment, card or Express Tax-Free Childcare"
+```txt title="Each payment, Card or Express Tax-Free Childcare"
 A scheduled date arrives
   ↓  PonchoPay creates the payment
 payment_captured

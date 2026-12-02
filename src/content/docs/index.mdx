@@ -1,9 +1,9 @@
 ---
 title: PonchoPay API
-description: Take cards, Tax-Free Childcare and Childcare Vouchers in one checkout, with a webhook at each stage of the payment.
+description: Accept cards, Tax-Free Childcare and Childcare Vouchers in one checkout, automatically reconciled for you.
 template: splash
 hero:
-  tagline: Take cards, Tax-Free Childcare and Childcare Vouchers in one checkout, and get a webhook when the money arrives.
+  tagline: Accept cards, Tax-Free Childcare and Childcare Vouchers in one checkout, automatically reconciled for you.
   actions:
     - text: Get started
       # Relative to the homepage so the links work under any base path.
@@ -28,13 +28,12 @@ import { Card, CardGrid } from '@astrojs/starlight/components';
     integration key, and gets a checkout URL.
   </Card>
   <Card title="2. The parent pays" icon="approve-check">
-    Send the parent to the checkout URL. They pay by card, Pay by Bank, Tax-Free Childcare,
+    Send the parent to the checkout URL. They pay by Card, Pay by Bank, Tax-Free Childcare,
     Childcare Vouchers or a mix.
   </Card>
   <Card title="3. PonchoPay sends webhooks" icon="random">
     PonchoPay calls your webhook URLs when the payment is captured, completed and found in the
-    provider's bank. Allocate places on
-    [`payment_captured`](/getting-started/payment-lifecycle/#when-to-allocate-the-place).
+    provider's bank.
   </Card>
   <Card title="Need a demo account?" icon="email">
     The shared demo key only creates payments. To place test orders and receive webhooks, email
