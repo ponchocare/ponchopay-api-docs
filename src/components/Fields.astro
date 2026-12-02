@@ -255,7 +255,8 @@ const fields = await Promise.all(
     box-shadow: inset 0 0 0 1.5px var(--sl-color-white);
   }
   .pp-field__children > summary:focus-visible {
-    outline: 2px solid var(--sl-color-accent);
+    /* Navy in light mode, mint in dark: mint on cream is too faint for a focus ring. */
+    outline: 2px solid var(--pp-outline);
     outline-offset: 2px;
   }
   .pp-field__children > summary .pp-hide,
