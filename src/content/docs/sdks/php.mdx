@@ -1,0 +1,269 @@
+---
+title: PHP SDK
+description: Take payments, set up recurring payments and manage payments from PHP with ponchopay/pp-php.
+tableOfContents: false
+sidebar:
+  label: PHP
+  order: 2
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import ApiColumns from '../../../components/ApiColumns.astro';
+import Fields from '../../../components/Fields.astro';
+import WebhookHandler from '../../../partials/WebhookHandler.mdx';
+import AgentPrompt from '../../../components/AgentPrompt.astro';
+
+<ApiColumns>
+  [`ponchopay/pp-php`](https://github.com/ponchocare/pp-php) computes
+  [tokens and JWTs](/getting-started/authentication/), creates payments and recurring payments,
+  verifies webhooks, and updates, refunds and cancels payments.
+
+  Latest release: **1.6.1**. Minimum: **1.6.0**. In earlier versions,
+  `initiateSubscription` doesn't return the set-up URL, and there are no webhook methods.
+
+  It needs **PHP 8.2 or later**. It installs `symfony/http-client` (7.4 on PHP 8.2 and 8.3, 8.x on
+  8.4 and later), `firebase/php-jwt` 7 and `psr/http-message` 2.
+
+  <Aside title="Using an AI agent?">
+    Give it the [PHP prompt](/getting-started/ai-agents/).
+
+    <details class="pp-agent-prompt">
+      <summary>Show the prompt</summary>
+      <AgentPrompt variant="php" />
+    </details>
+  </Aside>
+
+  <Fragment slot="code">
+    ```bash title="Install"
+    composer require ponchopay/pp-php:^1.6.1
+    ```
+
+    ```php
+    <?php
+
+    use PonchoPay\Client;
+    use function PonchoPay\createToken;
+    ```
+  </Fragment>
+</ApiColumns>
+
+## Set up the client
+
+<ApiColumns>
+  Create a `Client` with your integration key. It uses production unless you pass a base URL. While
+  you build, pass the demo URL and your demo key.
+
+  <Fragment slot="code">
+    ```php
+    <?php
+
+    use PonchoPay\Client;
+
+    $client = new Client(
+        getenv('PONCHOPAY_INTEGRATION_KEY'),
+        getenv('PONCHOPAY_BASE_URL') ?: 'https://demo.ponchopay.com/',
+    );
+    // Production: 'https://pay.ponchopay.com/' (the default)
+    ```
+  </Fragment>
+</ApiColumns>
+
+## Take a payment
+
+<ApiColumns>
+  `$client->initiatePayment()` calls [Initiate a payment](/endpoints/initiate-payment/) and returns
+  the checkout URL. Redirect the parent there. It computes `token`. Pass the other parameters as an
+  array, with nested objects as associative arrays. Dates can be a `DateTimeInterface` or an
+  ISO 8601 string.
+
+  <Fields schema="InitiatePayment" omit={['token']} />
+
+  After checkout, PonchoPay sends [webhooks](#handle-webhooks) and redirects the parent to your
+  [Payment completed](/redirects/payment-completed/) URL.
+
+  <Fragment slot="code">
+    ```php title="checkout.php"
+    <?php
+
+    $order = getOrder($_POST['order_id']);
+
+    $checkoutUrl = $client->initiatePayment([
+        'urn' => $order->locationUrn,      // e.g. 'INTTEST' on demo
+        'amount' => $order->totalPence,    // 1256 is £12.56
+        'metadata' => $order->id,          // comes back in every webhook
+        'email' => $order->parentEmail,
+        'line_items' => array_map(fn ($item) => [
+            'description' => $item->name,
+            'amount' => $item->pricePence,
+            'quantity' => $item->quantity,
+        ], $order->items),
+    ]);
+
+    header('Location: ' . $checkoutUrl, true, 303);
+    ```
+  </Fragment>
+</ApiColumns>
+
+## Set up a recurring payment
+
+<ApiColumns>
+  `$client->initiateSubscription()` calls
+  [Initiate a subscription](/endpoints/initiate-subscription/) and returns the URL where the parent
+  sets up the recurring payment. Pass `weekdays` as an array of strings such as `'monday'`.
+
+  <Fields schema="InitiateSubscription" omit={['token']} />
+
+  <Fragment slot="code">
+    ```php title="Monthly membership"
+    <?php
+
+    $setUpUrl = $client->initiateSubscription([
+        'urn' => 'INTTEST',
+        'amount' => 8500, // £85.00 a month
+        'metadata' => 'membership-2291',
+        'email' => 'parent@example.com',
+        'repetition' => ['granularity' => 'month', 'period' => 1, 'day' => 1],
+        'ending' => ['condition' => 'occurrences', 'occurrences' => 12],
+        'additional_one_time_payment' => [
+            'amount' => 2500, // registration fee: $setUpUrl opens its checkout
+            'metadata' => 'membership-2291-registration',
+        ],
+    ]);
+    ```
+
+    ```php title="Every Monday and Thursday"
+    <?php
+
+    $repetition = [
+        'granularity' => 'week',
+        'period' => 1,
+        'weekdays' => ['monday', 'thursday'],
+    ];
+    ```
+  </Fragment>
+</ApiColumns>
+
+## Handle webhooks
+
+`$client->parseCallback($signature, $payload)` verifies the `signature` header against the raw body
+and returns the parsed body as an object. `parseRequest($request)` does the same from a PSR-7
+request. `isValidCallback()` and `isValidRequest()` return a `bool` instead. See the PHP tab below.
+
+| Method | Throws `PonchoPayException` when |
+| --- | --- |
+| `parseCallback($signature, $payload)` | The signature doesn't match, the body isn't a JSON object, or `$payload` is a stream over 2 MiB |
+| `parseRequest($request)` | As `parseCallback`, or the request has no `signature` header or more than one |
+| `isValidCallback($signature, $payload)` | `$payload` is a stream over 2 MiB |
+| `isValidRequest($request)` | The request has no `signature` header or more than one, or its body is over 2 MiB |
+
+The 2 MiB limit applies only to a PSR-7 `StreamInterface` body. Strings, such as
+`file_get_contents('php://input')`, aren't limited. Cap request sizes in your web server. The SDK
+rewinds seekable streams after reading them.
+
+<WebhookHandler />
+
+## Manage payments
+
+<ApiColumns>
+  These methods send a [management JWT](/getting-started/authentication/#management-jwt) built from
+  the `urn` and `email` in the array you pass. `email` records who made the change and needn't be a
+  PonchoPay user.
+
+  - `updatePaymentMethod()` takes `type` as `card`, `childcare-voucher` or `tax-free-childcare`.
+    These differ from the webhook names.
+  - [Refund a payment method](/endpoints/refund-payment-method/) lists what `refundPaymentMethod()`
+    can refund. To refund a recurring payment, refund the payments it generated.
+
+  The IDs come from your webhooks: `payment.id`, `payment.payment_methods[].id` and
+  `subscription.id`.
+
+  <Fragment slot="code">
+    ```php
+    <?php
+
+    $who = ['urn' => 'INTTEST', 'email' => 'admin@club.example.com'];
+
+    $status = $client->validateLocationUrn($who);
+    if (!$status->verification_status) {
+        // Ask the provider to finish verification in PonchoPay
+    }
+
+    $client->updatePaymentMethod($paymentMethodId, [...$who,
+        'type' => 'childcare-voucher',
+        'amount' => 4274,
+        'voucher_provider' => 'cooperating_helping_4ever',
+    ]);
+
+    $client->refundPaymentMethod($paymentMethodId, [...$who, 'amount' => 1000]);
+
+    $client->cancelPayment($paymentId, $who);
+    $client->cancelRecursion($subscriptionId, $who);
+    ```
+  </Fragment>
+</ApiColumns>
+
+## Errors
+
+<ApiColumns>
+  On an unexpected status, methods throw `PonchoPay\PonchoPayException` with a message that starts
+  with `[PonchoPay]` and includes the status code, such as
+  `[PonchoPay] Unexpected response. Expected 302 as status code but 400 was received`.
+
+  The message omits PonchoPay's response body. To diagnose a `400`, check your inputs against the
+  endpoint's common errors, or call the endpoint directly. Network problems throw Symfony HTTP
+  client exceptions.
+
+  For tests, depend on `PonchoPay\ClientInterface`, which `Client` implements.
+  `PonchoPay\Types` defines phpstan types such as `PaymentInit` and `PaymentWebhook` for
+  `@phpstan-import-type`.
+
+  <Fragment slot="code">
+    ```php
+    <?php
+
+    use PonchoPay\PonchoPayException;
+
+    try {
+        $checkoutUrl = $client->initiatePayment($init);
+        header('Location: ' . $checkoutUrl, true, 303);
+    } catch (PonchoPayException $e) {
+        error_log('PonchoPay rejected the payment: ' . $e->getMessage());
+        http_response_code(502);
+        echo 'Payment could not be started';
+    }
+    ```
+  </Fragment>
+</ApiColumns>
+
+## Reference
+
+<ApiColumns>
+  | Function or method | Returns | API |
+  | --- | --- | --- |
+  | `new Client(string $key, string $base = 'https://pay.ponchopay.com/')` | A client | |
+  | `$client->initiatePayment(array $init)` | `string`: checkout URL | [Initiate a payment](/endpoints/initiate-payment/) |
+  | `$client->initiateSubscription(array $init)` | `string`: set-up URL | [Initiate a subscription](/endpoints/initiate-subscription/) |
+  | `$client->validateLocationUrn(['urn' => …, 'email' => …])` | `object` with `verification_status`, `card_payments_enabled`, `childcare_voucher_payments_enabled`, `tax_free_childcare_payments_enabled` | [Validate location](/endpoints/validate-location/) |
+  | `$client->updatePaymentMethod(string $paymentMethodId, array $update)` | `void` | [Update a payment method](/endpoints/update-payment-method/) |
+  | `$client->refundPaymentMethod(string $paymentMethodId, array $refund)` | `void` | [Refund a payment method](/endpoints/refund-payment-method/) |
+  | `$client->cancelPayment(string $paymentId, array $payload)` | `void` | [Cancel a payment](/endpoints/cancel-payment/) |
+  | `$client->cancelRecursion(string $recursionId, array $payload)` | `void` | [Cancel a subscription](/endpoints/cancel-subscription/) |
+  | `$client->parseCallback(string $signature, StreamInterface\|string $payload)` | `object`: the verified webhook body | [Webhooks](/webhooks/overview/#verify-and-handle-webhooks) |
+  | `$client->parseRequest(RequestInterface $request)` | The same, from a PSR-7 request | [Webhooks](/webhooks/overview/#verify-and-handle-webhooks) |
+  | `$client->isValidCallback(string $signature, StreamInterface\|string $payload)` | `bool`: whether the signature matches | [Webhooks](/webhooks/overview/#verify-and-handle-webhooks) |
+  | `$client->isValidRequest(RequestInterface $request)` | The same, from a PSR-7 request | [Webhooks](/webhooks/overview/#verify-and-handle-webhooks) |
+  | `PonchoPay\createToken(string $key, string $metadata)` | `string`: initiation token | [Initiation token](/getting-started/authentication/#initiation-token) |
+  | `PonchoPay\createJWT(string $urn, string $key, string $email, string $data)` | `string`: management JWT, valid for 5 seconds. `$data` is the request body (`''` if none) | [Management JWT](/getting-started/authentication/#management-jwt) |
+
+  The webhook methods throw as listed in [Handle webhooks](#handle-webhooks).
+
+  - `$init`: the initiation endpoint's parameters without `token`, as an associative array.
+  - `$payload`: `['urn' => string, 'email' => string]`, the location's URN and who made the request.
+  - `$update`: `$payload` plus the [Update a payment method](/endpoints/update-payment-method/) body.
+  - `$refund`: `$payload` plus `amount`.
+
+  <Aside title="Telemetry">
+    Every request sends an `x-telemetry` header with the SDK's name and version and your PHP
+    version, operating system and architecture. It contains no personal or payment data.
+  </Aside>
+</ApiColumns>

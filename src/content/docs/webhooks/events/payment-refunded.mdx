@@ -1,0 +1,51 @@
+---
+title: Payment refunded
+description: "Sent when all or part of a payment is refunded."
+tableOfContents: false
+sidebar:
+  order: 6
+---
+
+{/* Generated from one template; keep the structure the same across event pages. */}
+
+import Event from '../../../../components/Event.astro';
+import ApiColumns from '../../../../components/ApiColumns.astro';
+import Fields from '../../../../components/Fields.astro';
+import Example from '../../../../components/Example.astro';
+
+<ApiColumns>
+  Sent when all or part of a payment is refunded through
+  [Refund a payment method](/endpoints/refund-payment-method/) or the admin.
+
+  - `payment.refunded_amount` is the amount of **this** refund.
+  - `payment.refunded_total` is the total refunded so far.
+  - The same fields in `payment_methods` show which method was refunded.
+
+  <Fragment slot="code">
+    <Event name="payment_refunded" setting="Payment refunded" />
+  </Fragment>
+</ApiColumns>
+
+## The event
+
+<ApiColumns>
+  The body is a [PaymentCallback](/objects/payment-callback/) with `event` set to
+  `payment_refunded`, sent with the [standard headers](/webhooks/overview/#request-format).
+  [Verify and handle it](/webhooks/overview/#verify-and-handle-webhooks).
+
+  <Fields schema="PaymentCallback" />
+
+  <Fragment slot="code">
+    <Example schema="PaymentCallback" title="Example body" overrides={{ event: 'payment_refunded', id: '4d5e6f7a-8b9c-4d0e-1f2a-3b4c5d6e7f84', date: '2026-11-28T14:40:05.000Z', 'payment.refunded_amount': 1000, 'payment.refunded_total': 1000, 'payment.payment_methods.0.refunded_amount': 1000, 'payment.payment_methods.0.refunded_total': 1000 }} />
+    `request.metadata` is the `metadata` you sent.
+  </Fragment>
+</ApiColumns>
+
+## Testing
+
+<ApiColumns>
+  On demo, pay with a [test card](/getting-started/testing/#test-cards), then refund it through
+  [Refund a payment method](/endpoints/refund-payment-method/) or the admin.
+
+  [Set your demo webhook URL](/getting-started/testing/#trigger-webhooks) first.
+</ApiColumns>

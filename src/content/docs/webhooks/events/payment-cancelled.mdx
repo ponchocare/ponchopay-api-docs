@@ -1,0 +1,53 @@
+---
+title: Payment cancelled
+description: "Sent when a payment is cancelled, including before a payment method is selected."
+tableOfContents: false
+sidebar:
+  order: 7
+---
+
+{/* Generated from one template; keep the structure the same across event pages. */}
+
+import Event from '../../../../components/Event.astro';
+import ApiColumns from '../../../../components/ApiColumns.astro';
+import Fields from '../../../../components/Fields.astro';
+import Example from '../../../../components/Example.astro';
+
+<ApiColumns>
+  Sent when a payment is cancelled through [Cancel a payment](/endpoints/cancel-payment/) or the
+  admin.
+
+  It's the only webhook sent before the parent selects a payment method. In that case,
+  `payment_methods` is empty and `method` is `ponchopay`.
+
+  <Fragment slot="code">
+    <Event name="payment_cancelled" setting="Payment cancelled" />
+  </Fragment>
+</ApiColumns>
+
+## The event
+
+<ApiColumns>
+  The body is a [PaymentCallback](/objects/payment-callback/) with `event` set to
+  `payment_cancelled`, sent with the [standard headers](/webhooks/overview/#request-format).
+  [Verify and handle it](/webhooks/overview/#verify-and-handle-webhooks).
+
+  <Fields schema="PaymentCallback" />
+
+  <Fragment slot="code">
+    <Example schema="PaymentCallback" title="Example body" overrides={{ event: 'payment_cancelled', id: '7a8b9c0d-1e2f-4a3b-4c5d-6e7f8a9b0c17', date: '2026-11-24T12:30:00.000Z', 'payment.method': 'tax_free_childcare', 'payment.payment_methods.0.type': 'tax_free_childcare', 'payment.payment_methods.0.variant': 'manual', 'payment.id': 'e2f4a6c8-0b1d-4e3f-9a5c-7d9e1b3c5f84', 'payment.reference': 'PP-9C4l6X', 'payment.payment_methods.0.id': 'a3c5e7f9-1b2d-4c4e-8f6a-0b2d4f6a8c95', 'request.metadata': 'order-67654' }} />
+    <Example schema="PaymentCallback" title="Cancelled before a payment method was selected" overrides={{ event: 'payment_cancelled', id: '8b9c0d1e-2f3a-4b4c-5d6e-7f8a9b0c1d28', date: '2026-11-24T13:05:00.000Z', 'payment.method': 'ponchopay', 'payment.payment_methods': [], 'payment.id': 'b5d7f9a1-3c5e-4f7a-8b9d-1e3f5a7c9e06', 'payment.reference': 'PP-6T1n8B', 'request.metadata': 'order-67655' }} />
+    `request.metadata` is the `metadata` you sent.
+  </Fragment>
+</ApiColumns>
+
+## Testing
+
+<ApiColumns>
+  On demo, [initiate a payment](/endpoints/initiate-payment/) and select a payment method in
+  checkout without paying, for example Standard Tax-Free Childcare after the card
+  pre-authorisation. Cancel it through [Cancel a payment](/endpoints/cancel-payment/) or the admin.
+  For empty `payment_methods`, cancel before selecting a payment method.
+
+  [Set your demo webhook URL](/getting-started/testing/#trigger-webhooks) first.
+</ApiColumns>

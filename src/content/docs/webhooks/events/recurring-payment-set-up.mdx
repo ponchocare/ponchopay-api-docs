@@ -1,0 +1,47 @@
+---
+title: Recurring payment set up
+description: "Sent when a recurring payment is ready to take payments."
+tableOfContents: false
+sidebar:
+  order: 9
+---
+
+{/* Generated from one template; keep the structure the same across event pages. */}
+
+import Event from '../../../../components/Event.astro';
+import ApiColumns from '../../../../components/ApiColumns.astro';
+import Fields from '../../../../components/Fields.astro';
+import Example from '../../../../components/Example.astro';
+
+<ApiColumns>
+  Sent when the parent finishes setting up a recurring payment. The parent is also sent to your
+  [Subscription set up](/redirects/subscription-set-up/) redirect URL.
+
+  <Fragment slot="code">
+    <Event name="recurring_payment_set_up" setting="Recurring payment set up" />
+  </Fragment>
+</ApiColumns>
+
+## The event
+
+<ApiColumns>
+  The body is a [SubscriptionCallback](/objects/subscription-callback/) with `event` set to
+  `recurring_payment_set_up`, sent with the [standard headers](/webhooks/overview/#request-format).
+  [Verify and handle it](/webhooks/overview/#verify-and-handle-webhooks).
+
+  <Fields schema="SubscriptionCallback" />
+
+  <Fragment slot="code">
+    <Example schema="SubscriptionCallback" title="Example body" overrides={{ event: 'recurring_payment_set_up', id: '9c0d1e2f-3a4b-4c5d-6e7f-8a9b0c1d2e39', date: '2026-11-24T10:16:02.000Z', 'request.metadata': 'membership-2291', 'subscription.payment_methods.0.amount': 8500, 'subscription.payment_methods.0.id': 'b7d9f1a3-4c6e-4a8b-9d0f-3e5a7c9b1d42' }} />
+    `request.metadata` is the `metadata` you sent.
+  </Fragment>
+</ApiColumns>
+
+## Testing
+
+<ApiColumns>
+  On demo, [initiate a subscription](/endpoints/initiate-subscription/) and finish setting it up
+  with a [test card](/getting-started/testing/#test-cards).
+
+  [Set your demo webhook URL](/getting-started/testing/#trigger-webhooks) first.
+</ApiColumns>

@@ -1,0 +1,85 @@
+---
+title: Subscription set up
+description: Where PonchoPay sends the parent when they finish setting up a recurring payment, and what it posts to your site.
+tableOfContents: false
+sidebar:
+  order: 2
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ApiColumns from '../../../components/ApiColumns.astro';
+import Fields from '../../../components/Fields.astro';
+import Example from '../../../components/Example.astro';
+
+<ApiColumns>
+  When the parent finishes setting up a recurring payment (subscription), PonchoPay sends their
+  browser to your **Subscription set up** redirect URL (set in **Settings → API integration**) with
+  a form `POST`.
+
+  <Aside type="caution" title="Not proof of payment">
+    The redirect is unsigned. Update your system from the
+    [`recurring_payment_set_up`](/webhooks/events/recurring-payment-set-up/) webhook.
+  </Aside>
+
+  <Fragment slot="code">
+    ```http title="Request to your site"
+    POST /your/redirect/url HTTP/1.1
+    Content-Type: application/x-www-form-urlencoded
+    ```
+  </Fragment>
+</ApiColumns>
+
+## Form fields
+
+<ApiColumns>
+  The body is a form-encoded **SubscriptionSetUp** object:
+
+  <Fields schema="RedirectBody" />
+
+  <Fragment slot="code">
+    <Example schema="RedirectBody" title="Body" format="form" overrides={{ metadata: 'membership-2291' }} />
+  </Fragment>
+</ApiColumns>
+
+## Handle the redirect
+
+<ApiColumns>
+  Find the recurring payment by `metadata` and show the parent its status. Send the parent on to
+  `provider_redirect` only if it matches the redirect URL you store for that provider. An
+  unchecked value makes your site an open redirect.
+
+  Respond with a page or a redirect for the parent.
+
+  <Fragment slot="code">
+    <Tabs syncKey="lang">
+      <TabItem label="Express">
+        ```js
+        app.post('/ponchopay/subscription-set-up', express.urlencoded({ extended: false }), (req, res) => {
+          const { metadata, provider_redirect } = req.body;
+
+          // Show the status only. Mark it active from the webhook.
+          if (provider_redirect && isKnownProviderUrl(provider_redirect)) {
+            return res.redirect(303, provider_redirect);
+          }
+          res.redirect(303, `/memberships/${encodeURIComponent(metadata)}`);
+        });
+        ```
+      </TabItem>
+      <TabItem label="PHP">
+        ```php
+        <?php
+
+        $metadata = $_POST['metadata'] ?? '';
+        $providerRedirect = $_POST['provider_redirect'] ?? null;
+
+        // Show the status only. Mark it active from the webhook.
+        if ($providerRedirect && isKnownProviderUrl($providerRedirect)) {
+            header('Location: ' . $providerRedirect, true, 303);
+            exit;
+        }
+        header('Location: /memberships/' . rawurlencode($metadata), true, 303);
+        ```
+      </TabItem>
+    </Tabs>
+  </Fragment>
+</ApiColumns>

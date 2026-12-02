@@ -1,0 +1,60 @@
+---
+title: Payment captured
+description: "Sent when the money is taken or, with payment guarantee turned on, a card is left as a guarantee. For a scheduled subscription payment, sent before the charge."
+tableOfContents: false
+sidebar:
+  order: 1
+---
+
+{/* Generated from one template; keep the structure the same across event pages. */}
+
+import Event from '../../../../components/Event.astro';
+import ApiColumns from '../../../../components/ApiColumns.astro';
+import Fields from '../../../../components/Fields.astro';
+import Example from '../../../../components/Example.astro';
+
+<ApiColumns>
+  For a one-off payment, sent when the payment is secured:
+
+  - **Card, Pay by Bank or Express Tax-Free Childcare**: the money is taken.
+    [`payment_completed`](/webhooks/events/payment-completed/) follows within seconds.
+  - **Standard Tax-Free Childcare or childcare vouchers**: the parent has left a card as a
+    guarantee before paying outside PonchoPay. You can charge it if the money doesn't arrive. Only
+    sent with payment guarantee turned on.
+
+  [Allocate the place](/getting-started/payment-lifecycle/#when-to-allocate-the-place) now.
+
+  For a [scheduled subscription payment](/getting-started/subscription-lifecycle/#each-scheduled-payment),
+  it's sent when PonchoPay creates the payment, before it charges the card or Tax-Free Childcare
+  account. If the charge fails, the payment stays captured while PonchoPay retries over several
+  days. Wait for [`payment_completed`](/webhooks/events/payment-completed/) before treating a
+  scheduled payment as paid.
+
+  <Fragment slot="code">
+    <Event name="payment_captured" setting="Payment captured" />
+  </Fragment>
+</ApiColumns>
+
+## The event
+
+<ApiColumns>
+  The body is a [PaymentCallback](/objects/payment-callback/) with `event` set to
+  `payment_captured`, sent with the [standard headers](/webhooks/overview/#request-format).
+  [Verify and handle it](/webhooks/overview/#verify-and-handle-webhooks).
+
+  <Fields schema="PaymentCallback" />
+
+  <Fragment slot="code">
+    <Example schema="PaymentCallback" title="Example body" overrides={{ event: 'payment_captured', id: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c51', date: '2026-11-24T10:15:30.000Z' }} />
+    `request.metadata` is the `metadata` you sent.
+  </Fragment>
+</ApiColumns>
+
+## Testing
+
+<ApiColumns>
+  On demo, [initiate a payment](/endpoints/initiate-payment/) and pay with a
+  [test card](/getting-started/testing/#test-cards).
+
+  [Set your demo webhook URL](/getting-started/testing/#trigger-webhooks) first.
+</ApiColumns>

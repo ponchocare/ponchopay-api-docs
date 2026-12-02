@@ -1,0 +1,125 @@
+---
+title: Subscription lifecycle
+description: What happens to a recurring payment after you create it, from set-up through each scheduled payment to cancellation, and which webhook you get at each stage.
+sidebar:
+  order: 4
+---
+
+After you [initiate a subscription](/endpoints/initiate-subscription/), the parent sets up the
+recurring payment (subscription) once. PonchoPay then takes each payment on schedule.
+[Webhooks](/webhooks/overview/) come at two levels, both with the subscription's `metadata`:
+
+- **The subscription** sends recurring payment webhooks with a
+  [SubscriptionCallback](/objects/subscription-callback/) body.
+- **Each scheduled payment** is a new payment that follows the
+  [payment lifecycle](/getting-started/payment-lifecycle/) and sends payment webhooks with a
+  [PaymentCallback](/objects/payment-callback/) body.
+
+## Setting it up
+
+| Stage | What's happened | Webhook | What to do |
+| --- | --- | --- | --- |
+| **1. Created** | You called Initiate a subscription and got a URL. | None | Store the subscription against your membership or plan, then send the parent to the URL. |
+| **2. Captured** | The parent left a card to pay with, or as a guarantee for Tax-Free Childcare or vouchers. | [`recurring_payment_captured`](/webhooks/events/recurring-payment-captured/) | Nothing yet. |
+| **3. Set up** | PonchoPay can take the payments. The parent is sent to your [Subscription set up](/redirects/subscription-set-up/) redirect URL. | [`recurring_payment_set_up`](/webhooks/events/recurring-payment-set-up/) | Mark the membership or plan as active. |
+
+For card subscriptions, `recurring_payment_captured` comes just before `recurring_payment_set_up`.
+You don't get it for Express Tax-Free Childcare, or for Standard Tax-Free Childcare and vouchers when
+payment guarantee is turned off.
+
+If the parent later changes their payment details, you can get both webhooks again for the same
+subscription. Treat them as an update.
+
+### With a one-off payment
+
+If you include `additional_one_time_payment`, such as a registration fee, the URL opens its
+checkout, which can also set up the subscription. The one-off payment is a separate payment with its
+own `metadata` and follows the [payment lifecycle](/getting-started/payment-lifecycle/). Use
+`recurring_payment_set_up` to confirm the subscription itself.
+
+## Each scheduled payment
+
+On each date in the subscription's `repetition`, PonchoPay creates a payment for its `amount` with
+the payment methods the parent chose at set-up.
+
+- Payments start from the first scheduled date after the day you created the subscription.
+- A date only gets a payment if the subscription is set up and not cancelled by then.
+- Each payment has its own `payment.id`, and the subscription's `metadata` in `request.metadata`.
+
+### Card and Express Tax-Free Childcare
+
+PonchoPay charges the card, or pays from the Tax-Free Childcare account, straight away.
+
+```txt title="Each payment, card or Express Tax-Free Childcare"
+A scheduled date arrives
+  ↓  PonchoPay creates the payment
+payment_captured
+  ↓  PonchoPay takes the payment
+payment_completed
+  ↓  the money reaches the provider's bank
+payment_in_bank
+```
+
+If the payment fails, PonchoPay tries again the next day, then 2 days later, then 3 days later,
+emailing the parent and you each time. It stops after 4 attempts. No webhook is sent for a failed
+attempt. The payment stays captured until it's paid, so for a scheduled payment `payment_captured`
+doesn't mean the money is taken: wait for `payment_completed`.
+
+If the parent then updates their payment details, PonchoPay cancels each failed payment and creates
+a replacement, which it tries to take the next morning. You get `payment_cancelled` for the failed
+payment and `payment_captured` for the replacement. The replacement has a new `payment.id` and the
+same `metadata`.
+
+### Standard Tax-Free Childcare and childcare vouchers
+
+The parent pays outside PonchoPay, for example by a regular payment from their Tax-Free Childcare
+or voucher account.
+
+```txt title="Each payment, Standard Tax-Free Childcare or vouchers"
+A scheduled date arrives
+  ↓  PonchoPay creates the payment
+payment_captured + payment_reported_complete
+  ↓  PonchoPay finds the money in the provider's bank
+payment_completed + payment_in_bank
+```
+
+PonchoPay sends `payment_reported_complete` itself on the scheduled date: the parent doesn't report
+each payment. Treat the payment as pending until `payment_completed`.
+
+On the [legacy lifecycle](/webhooks/overview/#payment-lifecycle), `payment_completed` is sent on the
+scheduled date instead, with no `payment_reported_complete`.
+
+## Ending
+
+- **It reaches its `ending`** (a number of payments or an end date). PonchoPay creates no more
+  payments and it shows as **Finished** in the admin. No webhook is sent. Without an `ending`, it
+  runs until cancelled.
+- **It's cancelled** through [Cancel a subscription](/endpoints/cancel-subscription/) or the admin.
+  You get [`recurring_payment_cancel`](/webhooks/events/recurring-payment-cancel/) and no more
+  payments are created. Payments already created aren't cancelled. To stop
+  one, use [Cancel a payment](/endpoints/cancel-payment/).
+
+## Handling it in your system
+
+- **Give each subscription its own `metadata`, and track its payments by `payment.id`.** A
+  scheduled payment's webhook has no subscription ID, only the subscription's `metadata`. Store each
+  `payment.id` the first time you see it.
+- **Store the plan yourself.** Recurring payment webhooks include the `amount` but not the
+  `repetition` or `ending`. See [fixed plans](/endpoints/initiate-subscription/#fixed-plans).
+- **Act on `payment_completed`** to mark each period as paid. `recurring_payment_set_up` doesn't
+  mean any money has been taken.
+- **Webhooks can arrive more than once and out of order.** Skip any `id` you've already handled.
+  Only move a subscription or payment forward.
+
+## Matching the admin
+
+| Admin status | Stage |
+| --- | --- |
+| Not started, Email entered | Created, before the parent leaves a card |
+| Card entered | Captured |
+| Set up | Set up, taking scheduled payments |
+| Finished | Reached its `ending` |
+| Cancelled | Cancelled |
+
+Each scheduled payment also appears on the payments page, with the
+[payment statuses](/getting-started/payment-lifecycle/#matching-the-admin).

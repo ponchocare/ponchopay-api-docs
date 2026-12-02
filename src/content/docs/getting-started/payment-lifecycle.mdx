@@ -1,0 +1,109 @@
+---
+title: Payment lifecycle
+description: What happens to a one-off payment after you create it, from checkout until the money is in the provider's bank, and which webhook you get at each stage.
+sidebar:
+  order: 3
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+After you [initiate a payment](/endpoints/initiate-payment/), PonchoPay reports its progress by
+[webhook](/webhooks/overview/). Every payment webhook includes the `metadata` you sent.
+
+## The stages
+
+| Stage | What's happened | Webhook | What to do |
+| --- | --- | --- | --- |
+| **1. Created** | You called Initiate a payment and got a checkout URL. | None | Store the payment against your order, keyed by `metadata`, and send the parent to the checkout URL. |
+| **2. Captured** | The parent paid by card, Pay by Bank or Express Tax-Free Childcare. Or, for Standard Tax-Free Childcare or vouchers, they left a card as a guarantee. | [`payment_captured`](/webhooks/events/payment-captured/) | [Allocate the place](#when-to-allocate-the-place). |
+| **3. Reported complete** | Standard Tax-Free Childcare and vouchers only. The parent says they've paid outside PonchoPay. | [`payment_reported_complete`](/webhooks/events/payment-reported-complete/) | Show the payment as pending. |
+| **4. Complete** | PonchoPay has confirmed the money. | [`payment_completed`](/webhooks/events/payment-completed/) | Mark the order as paid. Allocate the place if you waited for this event. |
+| **5. In bank** | PonchoPay found the money in the provider's bank account. | [`payment_in_bank`](/webhooks/events/payment-in-bank/) | Mark the payment as reconciled. |
+
+## When to allocate the place
+
+Allocate the place on `payment_captured`. By then the money is taken or, for Standard Tax-Free
+Childcare and vouchers, the parent has left a card you can charge if the money doesn't arrive.
+
+This is for one-off payments. A scheduled subscription payment sends `payment_captured` before the
+charge, so wait for `payment_completed`: see
+[Subscription lifecycle](/getting-started/subscription-lifecycle/#each-scheduled-payment).
+
+You can wait for `payment_completed` instead. For Standard Tax-Free Childcare and vouchers, that
+means holding the place for hours or days, which slows down managing availability.
+
+| Payment method | `payment_captured` | `payment_completed` |
+| --- | --- | --- |
+| Card, Pay by Bank, Express Tax-Free Childcare | The money is taken. | Seconds after [`payment_captured`](/webhooks/events/payment-captured/). |
+| Standard Tax-Free Childcare, vouchers | The parent has left a card. If the money doesn't arrive, you can charge the card. Only sent with payment guarantee turned on. | When the money is found in the bank: usually within hours for Tax-Free Childcare (rarely more than a day); can be up to a few days for vouchers. Hold the place until then, and release it if the money doesn't arrive in time. |
+
+## Card, Pay by Bank and Express Tax-Free Childcare
+
+The money is taken in checkout. The parent is then sent to your
+[Payment completed](/redirects/payment-completed/) redirect URL.
+
+```txt title="Card, Pay by Bank, Express Tax-Free Childcare"
+You initiate the payment
+  ↓  the parent pays in checkout
+payment_captured + payment_completed
+  ↓  the money reaches the provider's bank
+payment_in_bank
+```
+
+## Standard Tax-Free Childcare and childcare vouchers
+
+The parent pays outside PonchoPay, on the government's or the voucher provider's site. They then
+report it in checkout and are sent to your Payment completed redirect URL.
+
+```txt title="Standard Tax-Free Childcare, childcare vouchers"
+You initiate the payment
+  ↓  the parent leaves a card as a guarantee
+payment_captured
+  ↓  the parent pays outside PonchoPay and reports it
+payment_reported_complete
+  ↓  PonchoPay finds the money in the provider's bank
+payment_completed + payment_in_bank
+```
+
+With payment guarantee turned off, the parent leaves no card and you don't get `payment_captured`.
+
+A payment split across payment methods, for example vouchers with a card top-up, follows this path
+and is complete only when all of it is.
+
+### If the parent doesn't pay
+
+PonchoPay sends the parent reminders. If they haven't paid 14 days after leaving their card, the
+payment shows as **Overdue** in the admin. With payment guarantee turned on, you can then charge the
+card. No webhook is sent when a payment becomes overdue.
+
+<Aside title="Legacy lifecycle">
+  Integrations set up before 25 April 2025 may still use the
+  [legacy lifecycle](/webhooks/overview/#payment-lifecycle), where `payment_completed` is sent as
+  soon as the parent reports the payment.
+</Aside>
+
+## Change events
+
+- [`payment_updated`](/webhooks/events/payment-updated/): the amount or a payment method changed,
+  for example through [Update a payment method](/endpoints/update-payment-method/).
+- [`payment_refunded`](/webhooks/events/payment-refunded/): all or part of the payment was refunded.
+- [`payment_cancelled`](/webhooks/events/payment-cancelled/): the payment was cancelled. If it's
+  cancelled before the parent selected a payment method, this is the only webhook you'll get for it.
+
+## Handling it in your system
+
+- Webhooks can arrive more than once. Skip any `id` you've already handled.
+- Don't update your system from the Payment completed redirect. It comes from the parent's browser
+  and isn't signed. Use it only to show a confirmation page.
+
+## Matching the admin
+
+| Admin status | Stage |
+| --- | --- |
+| Not started, Email entered | Created, before the parent pays or leaves a card |
+| Card entered | Captured |
+| Reported complete | Reported complete |
+| Complete | Complete |
+| In bank | In bank |
+| Overdue | Captured, with no payment 14 days later |
+| Cancelled, Refunded, Partially refunded | [Change events](#change-events) |

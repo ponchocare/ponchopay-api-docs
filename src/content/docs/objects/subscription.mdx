@@ -1,0 +1,15 @@
+---
+title: Subscription
+description: A recurring payment in webhooks.
+---
+
+import Fields from '../../../components/Fields.astro';
+import Example from '../../../components/Example.astro';
+
+A recurring payment (subscription) in [recurring payment webhooks](/objects/subscription-callback/). Amounts are in pence. It has no `repetition` or `ending`. Keep the schedule on your side ([fixed plans](/endpoints/initiate-subscription/#fixed-plans)).
+
+<Fields schema="Subscription" />
+
+## Example
+
+<Example schema="Subscription" overrides={{ 'payment_methods.0.amount': 8500, 'payment_methods.0.id': 'b7d9f1a3-4c6e-4a8b-9d0f-3e5a7c9b1d42' }} />

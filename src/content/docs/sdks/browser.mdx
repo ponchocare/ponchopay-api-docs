@@ -1,0 +1,342 @@
+---
+title: Browser SDK
+description: Add a PonchoPay payment or recurring payment button to any web page with the pp-payment and pp-subscription web components.
+tableOfContents: false
+sidebar:
+  label: Browser
+  order: 3
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import ApiColumns from '../../../components/ApiColumns.astro';
+import Fields from '../../../components/Fields.astro';
+import AgentPrompt from '../../../components/AgentPrompt.astro';
+
+<ApiColumns>
+  [`@ponchopay/pp-browser`](https://github.com/ponchocare/pp-browser) adds two web components,
+  `<pp-payment>` and `<pp-subscription>`. Each renders a button that posts a form to PonchoPay's
+  checkout. Your server computes only the `token`.
+
+  <Aside title="Using an AI agent?">
+    Give it the [browser prompt](/getting-started/ai-agents/). It covers the server side too.
+
+    <details class="pp-agent-prompt">
+      <summary>Show the prompt</summary>
+      <AgentPrompt variant="browser" />
+    </details>
+  </Aside>
+
+  <Fragment slot="code">
+    ```html
+    <script src="https://pay.ponchopay.com/api/integration/generic/asset/pp-browser.1.3.1.min.js"></script>
+
+    <!-- INTTEST is a demo location. In production, leave out base. -->
+    <pp-payment
+      base="https://demo.ponchopay.com/"
+      token="TOKEN_FROM_YOUR_SERVER"
+      urn="INTTEST"
+      amount="4274"
+      metadata="order-67651"
+      email="parent@example.com"
+    ></pp-payment>
+    ```
+  </Fragment>
+</ApiColumns>
+
+## Install
+
+<ApiColumns>
+  **From PonchoPay**: add a script tag with an exact version. Each version's file never changes and
+  is cached for a year. The button posts to `base`, whichever host serves the script.
+
+  **From npm**: install the package and import it once, on the client.
+
+  <Aside title="npm and hosted versions differ">
+    PonchoPay hosts versions up to `1.3.1` on `pay.ponchopay.com` and `demo.ponchopay.com`. npm's
+    `1.3.2` and `1.3.3` aren't hosted, and a script tag for them returns `404`. They changed only
+    packaging and tooling.
+  </Aside>
+
+  <Fragment slot="code">
+    ```html title="Script tag"
+    <script src="https://pay.ponchopay.com/api/integration/generic/asset/pp-browser.1.3.1.min.js"></script>
+    ```
+
+    ```bash title="npm"
+    npm install @ponchopay/pp-browser@^1.3.3
+    ```
+
+    ```ts
+    import '@ponchopay/pp-browser';
+    ```
+  </Fragment>
+</ApiColumns>
+
+## Compute the token on your server
+
+<ApiColumns>
+  Compute the [initiation token](/getting-started/authentication/#initiation-token) on your server
+  from your integration key and the `metadata`. Render the token into the page.
+
+  <Aside type="danger" title="Never put your integration key in the page">
+    Anyone with the key can create requests as you.
+  </Aside>
+
+  <Fragment slot="code">
+    <Tabs syncKey="lang">
+      <TabItem label="Node.js">
+        ```ts
+        import { createToken } from '@ponchopay/pp-nodejs';
+
+        app.get('/basket', async (req, res) => {
+          const order = await getOrder(req.session.orderId);
+          res.render('basket', {
+            order,
+            token: createToken(process.env.PONCHOPAY_INTEGRATION_KEY, order.id),
+          });
+        });
+        ```
+      </TabItem>
+      <TabItem label="PHP">
+        ```php
+        <?php
+
+        use function PonchoPay\createToken;
+
+        $token = createToken(getenv('PONCHOPAY_INTEGRATION_KEY'), $order->id);
+        ?>
+        <pp-payment
+          token="<?= htmlspecialchars($token) ?>"
+          metadata="<?= htmlspecialchars($order->id) ?>"
+          ...
+        ></pp-payment>
+        ```
+      </TabItem>
+    </Tabs>
+  </Fragment>
+</ApiColumns>
+
+## `<pp-payment>`
+
+<ApiColumns>
+  Creates a payment through [Initiate a payment](/endpoints/initiate-payment/). Its attributes are
+  that endpoint's parameters.
+
+  - Nested values use dot notation: `constraints.minimum_card_amount`.
+  - Line items use a zero-based index: `line_items.0.description`, `line_items.0.amount`,
+    `line_items.0.quantity`, then `line_items.1.…`.
+  - Add `base="https://demo.ponchopay.com/"` for the demo environment.
+
+  <Fields schema="InitiatePayment" />
+
+  <Fragment slot="code">
+    ```html title="Basket with line items"
+    <!-- INTTEST is a demo location. In production, leave out base. -->
+    <pp-payment
+      base="https://demo.ponchopay.com/"
+      token="TOKEN_FROM_YOUR_SERVER"
+      urn="INTTEST"
+      amount="4274"
+      metadata="order-67651"
+      email="parent@example.com"
+      line_items.0.description="Holiday club day"
+      line_items.0.amount="2000"
+      line_items.0.quantity="2"
+      line_items.1.description="Packed lunch"
+      line_items.1.amount="274"
+      line_items.1.quantity="1"
+    >Pay £42.74</pp-payment>
+    ```
+  </Fragment>
+</ApiColumns>
+
+## `<pp-subscription>`
+
+<ApiColumns>
+  Creates a recurring payment through
+  [Initiate a subscription](/endpoints/initiate-subscription/), with the same dot notation, such as
+  `repetition.granularity`, `ending.occurrences` and `additional_one_time_payment.amount`.
+  `repetition.weekdays` is a comma-separated list, such as `monday,thursday`.
+
+  If you set `additional_one_time_payment.amount`, the button opens the one-off payment's checkout.
+  That checkout can also set up the recurring payment. Confirm setup with
+  [`recurring_payment_set_up`](/webhooks/events/recurring-payment-set-up/).
+
+  <Aside type="caution" title="Always set weekdays or day yourself">
+    The component requires `repetition.weekdays` only when `repetition.granularity` is `weekly`,
+    and `repetition.day` only when it's `monthly`. The API's values are `week` and `month`, so the
+    browser never catches a missing `weekdays` or `day`. PonchoPay rejects the request after the
+    parent clicks. Set:
+
+    - `repetition.weekdays` when `repetition.granularity="week"`
+    - `repetition.day` when `repetition.granularity="month"`
+
+    Unchanged in 1.3.3.
+  </Aside>
+
+  <Aside type="caution" title="Fixed plans: initiate from your server">
+    The `token` binds only `metadata`. The parent can change `amount`, `repetition`, `ending` and the
+    one-off payment in the browser. Webhooks don't include the schedule. If the amount and schedule
+    must match a plan you hold,
+    [initiate the subscription from your server](/endpoints/initiate-subscription/#fixed-plans) and
+    send the parent only the URL it returns.
+  </Aside>
+
+  <Fields schema="InitiateSubscription" />
+
+  <Fragment slot="code">
+    ```html title="Monthly membership with a registration fee"
+    <!-- INTTEST is a demo location. In production, leave out base. -->
+    <pp-subscription
+      base="https://demo.ponchopay.com/"
+      token="TOKEN_FROM_YOUR_SERVER"
+      urn="INTTEST"
+      amount="8500"
+      metadata="membership-2291"
+      email="parent@example.com"
+      repetition.granularity="month"
+      repetition.period="1"
+      repetition.day="1"
+      ending.condition="occurrences"
+      ending.occurrences="12"
+      additional_one_time_payment.amount="2500"
+      additional_one_time_payment.metadata="membership-2291-registration"
+    >Join for £85 a month</pp-subscription>
+    ```
+  </Fragment>
+</ApiColumns>
+
+## Customise the button
+
+<ApiColumns>
+  - **Label**: put your text inside the element. The default is "Pay with PonchoPay" or "Subscribe
+    with PonchoPay". Any content, even a space or line break, replaces it. To keep it, leave the
+    element empty.
+  - **Styles**: style the `button` and `error` CSS parts.
+
+  <Fragment slot="code">
+    ```css
+    pp-payment::part(button),
+    pp-subscription::part(button) {
+      background: #1a2535;
+      color: #ffffff;
+      border-radius: 999px;
+    }
+
+    pp-payment::part(error) {
+      font-size: 0.875rem;
+    }
+    ```
+  </Fragment>
+</ApiColumns>
+
+## Validation and behaviour
+
+<ApiColumns>
+  - The component checks only that required attributes are present and not empty. It requires
+    `token`, `urn`, `amount`, `metadata` and `email`, and also:
+    - `<pp-payment>`: `description`, `amount` and `quantity` for each line item you add.
+    - `<pp-subscription>`:
+      - `repetition.granularity` and `repetition.period`
+      - `ending.occurrences` when `ending.condition` is `occurrences`
+      - `ending.date` when `ending.condition` is `date`
+      - `additional_one_time_payment.metadata` when `additional_one_time_payment.amount` is set
+      - Not `repetition.weekdays` or `repetition.day` for `week` or `month`
+        ([set them yourself](#pp-subscription))
+  - If one is missing, the button doesn't submit and shows "Some attributes are incorrect. Please,
+    review them."
+  - PonchoPay checks everything else. If it rejects the request, the parent sees its error page.
+    Check amounts, line item totals, the schedule and the token on your server before rendering.
+  - The next submit uses any attribute changed with `setAttribute()`.
+  - The element's `submit()` method submits it from your own code.
+
+  <Aside type="caution" title="Check the amount before you fulfil the order">
+    The token signs only `metadata`. The parent can change `amount` or `line_items` before paying,
+    even if you checked them before rendering. On
+    [`payment_completed`](/webhooks/events/payment-completed/), compare `payment.amount` with the
+    order total on your server.
+  </Aside>
+
+  <Fragment slot="code">
+    ```js
+    const button = document.querySelector('pp-payment');
+
+    // e.g. after the parent changes their basket
+    button.setAttribute('line_items.1.quantity', '2'); // a second packed lunch
+    button.setAttribute('amount', '4548');             // 2000 × 2 + 274 × 2
+    // same metadata, same token
+
+    button.submit();
+    ```
+  </Fragment>
+</ApiColumns>
+
+## Frameworks and server-side rendering
+
+<ApiColumns>
+  The components need the browser's `HTMLElement`. Import the package on the client, after the page
+  has mounted.
+
+  JSX (React, Next.js, Preact) can't write dotted attribute names. Set attributes such as
+  `line_items.0.amount` with `setAttribute` in an effect.
+
+  <Fragment slot="code">
+    <Tabs>
+      <TabItem label="SvelteKit">
+        ```svelte
+        <script>
+          import { onMount } from 'svelte';
+
+          let { token, order } = $props();
+
+          onMount(async () => {
+            await import('@ponchopay/pp-browser');
+          });
+        </script>
+
+        <!-- INTTEST is a demo location. In production, leave out base. -->
+        <pp-payment base="https://demo.ponchopay.com/" {token} urn="INTTEST" amount={order.total}
+          metadata={order.id} email={order.email}>
+          Pay now
+        </pp-payment>
+        ```
+
+        Or disable SSR for the route with [`export const ssr = false;`](https://svelte.dev/docs/kit/page-options#ssr) in its `+page.js`.
+      </TabItem>
+      <TabItem label="React / Next.js">
+        ```tsx
+        'use client';
+        import { useEffect, useRef } from 'react';
+
+        export function PayButton({ token, order }) {
+          const ref = useRef<HTMLElement>(null);
+
+          useEffect(() => {
+            import('@ponchopay/pp-browser');
+          }, []);
+
+          useEffect(() => {
+            const button = ref.current;
+            if (!button) return;
+            // Clear the previous basket's line items so removed ones aren't sent
+            for (const name of button.getAttributeNames()) {
+              if (name.startsWith('line_items.')) button.removeAttribute(name);
+            }
+            order.items.forEach((item, i) => {
+              button.setAttribute(`line_items.${i}.description`, item.name);
+              button.setAttribute(`line_items.${i}.amount`, String(item.pricePence));
+              button.setAttribute(`line_items.${i}.quantity`, String(item.quantity));
+            });
+          }, [order]);
+
+          return (
+            // INTTEST is a demo location. In production, leave out base.
+            <pp-payment ref={ref} base="https://demo.ponchopay.com/" token={token} urn="INTTEST"
+              amount={String(order.total)} metadata={order.id} email={order.email}>Pay now</pp-payment>
+          );
+        }
+        ```
+      </TabItem>
+    </Tabs>
+  </Fragment>
+</ApiColumns>

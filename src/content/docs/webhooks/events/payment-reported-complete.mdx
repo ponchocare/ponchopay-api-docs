@@ -1,0 +1,59 @@
+---
+title: Payment reported complete
+description: "Sent when the parent says they've paid with Standard Tax-Free Childcare or vouchers, or automatically for a scheduled subscription payment."
+tableOfContents: false
+sidebar:
+  order: 2
+---
+
+{/* Generated from one template; keep the structure the same across event pages. */}
+
+import Event from '../../../../components/Event.astro';
+import ApiColumns from '../../../../components/ApiColumns.astro';
+import Fields from '../../../../components/Fields.astro';
+import Example from '../../../../components/Example.astro';
+
+<ApiColumns>
+  Sent when the parent says they've paid with Standard Tax-Free Childcare or childcare vouchers on
+  the government's or voucher provider's site.
+
+  For a [scheduled subscription payment](/getting-started/subscription-lifecycle/#standard-tax-free-childcare-and-childcare-vouchers), PonchoPay sends it
+  automatically with `payment_captured` on the scheduled date. The parent pays by a regular payment
+  from their account and doesn't report each one.
+
+  PonchoPay hasn't seen the money yet. Treat the payment as pending until
+  [`payment_completed`](/webhooks/events/payment-completed/), sent when PonchoPay finds the money in
+  the provider's bank. With payment guarantee turned on, the parent's card guarantees it.
+
+  Not sent on the [legacy lifecycle](/webhooks/overview/#payment-lifecycle).
+
+  <Fragment slot="code">
+    <Event name="payment_reported_complete" setting="Payment reported complete" />
+  </Fragment>
+</ApiColumns>
+
+## The event
+
+<ApiColumns>
+  The body is a [PaymentCallback](/objects/payment-callback/) with `event` set to
+  `payment_reported_complete`, sent with the [standard headers](/webhooks/overview/#request-format).
+  [Verify and handle it](/webhooks/overview/#verify-and-handle-webhooks).
+
+  <Fields schema="PaymentCallback" />
+
+  <Fragment slot="code">
+    <Example schema="PaymentCallback" title="Example body" overrides={{ event: 'payment_reported_complete', id: '5e6f7a8b-9c0d-4e1f-2a3b-4c5d6e7f8a95', date: '2026-11-24T11:03:47.000Z', 'payment.method': 'tax_free_childcare', 'payment.payment_methods.0.type': 'tax_free_childcare', 'payment.payment_methods.0.variant': 'manual', 'payment.payment_methods.0.id': 'c4e6a8b0-1d3f-4b5c-8e7a-9f2d4b6c8e13', 'payment.id': 'f1a3c5e7-9b2d-4f6a-8c0e-2d4f6a8c0e31', 'payment.reference': 'PP-7M2r9T', 'request.metadata': 'order-67652' }} />
+    `request.metadata` is the `metadata` you sent.
+  </Fragment>
+</ApiColumns>
+
+## Testing
+
+<ApiColumns>
+  On demo, [initiate a payment](/endpoints/initiate-payment/), select Standard Tax-Free Childcare
+  or vouchers in checkout (leave a test card if payment guarantee is turned on), and report the
+  payment as complete with any reference in the
+  [standard format](/getting-started/testing/#tax-free-childcare).
+
+  [Set your demo webhook URL](/getting-started/testing/#trigger-webhooks) first.
+</ApiColumns>

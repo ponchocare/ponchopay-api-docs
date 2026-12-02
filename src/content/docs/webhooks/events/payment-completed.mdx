@@ -1,0 +1,72 @@
+---
+title: Payment completed
+description: "Sent when the payment is confirmed. For Standard Tax-Free Childcare and vouchers, that's when the money is in the provider's bank."
+tableOfContents: false
+sidebar:
+  order: 3
+---
+
+{/* Generated from one template; keep the structure the same across event pages. */}
+
+import { Aside } from '@astrojs/starlight/components';
+import Event from '../../../../components/Event.astro';
+import ApiColumns from '../../../../components/ApiColumns.astro';
+import Fields from '../../../../components/Fields.astro';
+import Example from '../../../../components/Example.astro';
+
+<ApiColumns>
+  Sent when the payment is confirmed:
+
+  - **Card, Pay by Bank or Express Tax-Free Childcare**: within seconds of
+    [`payment_captured`](/webhooks/events/payment-captured/) in checkout. For a
+    [scheduled subscription payment](/getting-started/subscription-lifecycle/#each-scheduled-payment),
+    when the charge succeeds. If it fails, PonchoPay retries over several days, so this can come
+    days after `payment_captured`, or never.
+  - **Standard Tax-Free Childcare or childcare vouchers**: when PonchoPay finds the money in the
+    provider's bank, usually within hours for Tax-Free Childcare.
+    [`payment_reported_complete`](/webhooks/events/payment-reported-complete/) comes first.
+
+  [Allocate the place](/getting-started/payment-lifecycle/#when-to-allocate-the-place) now if you
+  waited for this event.
+
+  <Aside type="caution" title="Childcare vouchers can take a few days">
+    Voucher providers' payment terms can delay `payment_completed` by a few days. If you wait for
+    this event, hold the place until then, or allocate on `payment_captured` instead.
+  </Aside>
+
+  On the [legacy lifecycle](/webhooks/overview/#payment-lifecycle), it's sent when the parent reports
+  the payment.
+
+  <Fragment slot="code">
+    <Event name="payment_completed" setting="Payment completed" />
+  </Fragment>
+</ApiColumns>
+
+## The event
+
+<ApiColumns>
+  The body is a [PaymentCallback](/objects/payment-callback/) with `event` set to
+  `payment_completed`, sent with the [standard headers](/webhooks/overview/#request-format).
+  [Verify and handle it](/webhooks/overview/#verify-and-handle-webhooks).
+
+  <Fields schema="PaymentCallback" />
+
+  <Fragment slot="code">
+    <Example schema="PaymentCallback" title="Example body" overrides={{ event: 'payment_completed', id: '2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d62', date: '2026-11-24T10:15:31.000Z' }} />
+    `request.metadata` is the `metadata` you sent.
+  </Fragment>
+</ApiColumns>
+
+## Testing
+
+<ApiColumns>
+  On demo, [initiate a payment](/endpoints/initiate-payment/), then:
+
+  - **Card**: pay with a [test card](/getting-started/testing/#test-cards).
+  - **Standard Tax-Free Childcare or vouchers**: report the payment as complete in checkout, then
+    use **Mark in bank** on the
+    [payments page](https://demo.ponchopay.com/provider/admin/payments). Needs reconciliation
+    turned on.
+
+  [Set your demo webhook URL](/getting-started/testing/#trigger-webhooks) first.
+</ApiColumns>

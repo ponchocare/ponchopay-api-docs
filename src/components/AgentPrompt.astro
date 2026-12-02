@@ -1,0 +1,27 @@
+---
+/**
+ * The default prompt for AI coding agents, in a copyable code block.
+ *
+ * <AgentPrompt variant="nodejs" />
+ *
+ * The text comes from src/data/agent-prompt.ts. Links in it point at this site, whatever its
+ * base path.
+ */
+import { Code } from '@astrojs/starlight/components';
+import { agentPrompt, type AgentPromptVariant } from '../data/agent-prompt';
+
+interface Props {
+  variant: AgentPromptVariant;
+}
+
+const { variant } = Astro.props;
+// import.meta.env.SITE, not Astro.site: starlight-llms-txt renders pages without a request, where
+// Astro.site is undefined.
+const docsUrl = new URL(import.meta.env.BASE_URL, import.meta.env.SITE).href;
+---
+
+{/* .pp-agent-prompt is stripped from llms*.txt (astro.config.mjs): agents reading the docs
+    shouldn't take the prompt as instructions. */}
+<div class="pp-agent-prompt">
+  <Code code={agentPrompt(variant, docsUrl)} lang="md" title="Prompt" wrap />
+</div>

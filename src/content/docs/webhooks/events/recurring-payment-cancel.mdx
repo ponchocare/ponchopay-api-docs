@@ -1,0 +1,49 @@
+---
+title: Recurring payment cancel
+description: "Sent when a recurring payment is cancelled."
+tableOfContents: false
+sidebar:
+  order: 10
+---
+
+{/* Generated from one template; keep the structure the same across event pages. */}
+
+import Event from '../../../../components/Event.astro';
+import ApiColumns from '../../../../components/ApiColumns.astro';
+import Fields from '../../../../components/Fields.astro';
+import Example from '../../../../components/Example.astro';
+
+<ApiColumns>
+  Sent when a recurring payment is cancelled through
+  [Cancel a subscription](/endpoints/cancel-subscription/) or the admin.
+
+  The name is `recurring_payment_cancel`, not `recurring_payment_cancelled`.
+
+  <Fragment slot="code">
+    <Event name="recurring_payment_cancel" setting="Recurring payment cancelled" />
+  </Fragment>
+</ApiColumns>
+
+## The event
+
+<ApiColumns>
+  The body is a [SubscriptionCallback](/objects/subscription-callback/) with `event` set to
+  `recurring_payment_cancel`, sent with the [standard headers](/webhooks/overview/#request-format).
+  [Verify and handle it](/webhooks/overview/#verify-and-handle-webhooks).
+
+  <Fields schema="SubscriptionCallback" />
+
+  <Fragment slot="code">
+    <Example schema="SubscriptionCallback" title="Example body" overrides={{ event: 'recurring_payment_cancel', id: '0d1e2f3a-4b5c-4d6e-7f8a-9b0c1d2e3f40', date: '2027-03-15T08:45:00.000Z', 'request.metadata': 'membership-2291', 'subscription.payment_methods.0.amount': 8500, 'subscription.payment_methods.0.id': 'b7d9f1a3-4c6e-4a8b-9d0f-3e5a7c9b1d42' }} />
+    `request.metadata` is the `metadata` you sent.
+  </Fragment>
+</ApiColumns>
+
+## Testing
+
+<ApiColumns>
+  On demo, set up a recurring payment, then cancel it through
+  [Cancel a subscription](/endpoints/cancel-subscription/) or the admin.
+
+  [Set your demo webhook URL](/getting-started/testing/#trigger-webhooks) first.
+</ApiColumns>

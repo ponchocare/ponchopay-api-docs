@@ -1,0 +1,365 @@
+---
+title: Node.js SDK
+description: Take payments, set up recurring payments, verify webhooks and manage payments from Node.js with @ponchopay/pp-nodejs.
+tableOfContents: false
+sidebar:
+  label: Node.js
+  order: 1
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import ApiColumns from '../../../components/ApiColumns.astro';
+import Fields from '../../../components/Fields.astro';
+import AgentPrompt from '../../../components/AgentPrompt.astro';
+
+<ApiColumns>
+  [`@ponchopay/pp-nodejs`](https://github.com/ponchocare/pp-nodejs) computes
+  [tokens and JWTs](/getting-started/authentication/), creates payments and recurring payments, and
+  updates, refunds and cancels them.
+
+  Latest release: **2.0.1**. Minimum: **2.0.0**. In 1.x,
+  `initiateSubscription` doesn't return the set-up URL, and the
+  [webhook helpers differ](#migrating-from-1x-webhook-helpers).
+
+  - Needs **Node.js 22 or later** for the global `Request` and Web Crypto. npm doesn't check
+    this.
+  - ES module only.
+  - Ships TypeScript types.
+  - Server only.
+
+  <Aside title="Using an AI agent?">
+    Give it the [Node.js prompt](/getting-started/ai-agents/). It covers the setup and the webhook
+    workaround for 2.0.x.
+
+    <details class="pp-agent-prompt">
+      <summary>Show the prompt</summary>
+      <AgentPrompt variant="nodejs" />
+    </details>
+  </Aside>
+
+  <Fragment slot="code">
+    ```bash title="Install"
+    npm install @ponchopay/pp-nodejs@^2.0.1
+    ```
+  </Fragment>
+</ApiColumns>
+
+## Set up the client
+
+<ApiColumns>
+  Create a `Client` with your integration key. It uses production unless you pass a base URL. While
+  you build, pass the demo URL and your demo key.
+
+  <Fragment slot="code">
+    ```ts
+    import { Client } from '@ponchopay/pp-nodejs';
+
+    const client = new Client(
+      process.env.PONCHOPAY_INTEGRATION_KEY,
+      process.env.PONCHOPAY_BASE_URL ?? 'https://demo.ponchopay.com/',
+    );
+    // Production: 'https://pay.ponchopay.com/' (the default)
+    ```
+  </Fragment>
+</ApiColumns>
+
+## Take a payment
+
+<ApiColumns>
+  `client.initiatePayment()` calls [Initiate a payment](/endpoints/initiate-payment/) and resolves to
+  the checkout URL. Redirect the parent there. It computes `token`.
+
+  The SDK takes integers as `number`s, dates (`expiry`, `ending.date`) as a `Date` or an ISO 8601
+  string, and `weekdays` as a `Set` of `Weekday` values.
+
+  <Fields schema="InitiatePayment" omit={['token']} />
+
+  After checkout, PonchoPay sends [webhooks](#handle-webhooks) and redirects the parent to your
+  [Payment completed](/redirects/payment-completed/) URL.
+
+  <Fragment slot="code">
+    ```ts title="Express route"
+    app.post('/checkout/:orderId', async (req, res) => {
+      const order = await getOrder(req.params.orderId);
+
+      const checkoutUrl = await client.initiatePayment({
+        urn: order.locationUrn,       // e.g. 'INTTEST' on demo
+        amount: order.totalPence,     // 1256 is £12.56
+        metadata: order.id,           // comes back in every webhook
+        email: order.parentEmail,
+        line_items: order.items.map((item) => ({
+          description: item.name,
+          amount: item.pricePence,
+          quantity: item.quantity,
+        })),
+      });
+
+      res.redirect(303, checkoutUrl);
+    });
+    ```
+  </Fragment>
+</ApiColumns>
+
+## Set up a recurring payment
+
+<ApiColumns>
+  `client.initiateSubscription()` calls [Initiate a subscription](/endpoints/initiate-subscription/)
+  and resolves to the URL where the parent sets up the recurring payment. Types map as in
+  [Take a payment](#take-a-payment).
+
+  <Fields schema="InitiateSubscription" omit={['token']} />
+
+  <Fragment slot="code">
+    ```ts title="Monthly membership"
+    const setUpUrl = await client.initiateSubscription({
+      urn: 'INTTEST',
+      amount: 8500, // £85.00 a month
+      metadata: 'membership-2291',
+      email: 'parent@example.com',
+      repetition: { granularity: 'month', period: 1, day: 1 },
+      ending: { condition: 'occurrences', occurrences: 12 },
+      additional_one_time_payment: {
+        amount: 2500, // registration fee: setUpUrl opens its checkout
+        metadata: 'membership-2291-registration',
+      },
+    });
+    ```
+
+    ```ts title="Every Monday and Thursday"
+    import { Weekday } from '@ponchopay/pp-nodejs';
+
+    const repetition = {
+      granularity: 'week',
+      period: 1,
+      weekdays: new Set([Weekday.Monday, Weekday.Thursday]),
+    } as const;
+    ```
+  </Fragment>
+</ApiColumns>
+
+## Handle webhooks
+
+<ApiColumns>
+  <Aside type="caution" title="Verify webhooks by hand for now">
+    In 2.0.0 and 2.0.1, the webhook methods expect the `signature` header in padded Base64.
+    PonchoPay signs with unpadded URL-safe Base64. For every real webhook, `parseRequest` rejects,
+    `parseCallback` throws, and `isValidRequest` and `isValidCallback` return `false`. Verify with
+    `node:crypto` as shown.
+  </Aside>
+
+  Follow [Verify and handle webhooks](/webhooks/overview/#verify-and-handle-webhooks). The body is a
+  [PaymentCallback](/objects/payment-callback/) or
+  [SubscriptionCallback](/objects/subscription-callback/). The SDK exports no type for it.
+
+  ### The client's webhook methods
+
+  | Method | Returns | Throws or rejects |
+  | --- | --- | --- |
+  | `client.isValidCallback(signature, payload)` | `boolean` | Never, if both arguments are strings |
+  | `client.parseCallback<T>(signature, payload)` | The parsed body | `[PonchoPay] Callback request failed the security signature` if the signature doesn't match; `[PonchoPay] Unexpected JSON value.` if the body isn't a JSON object |
+  | `client.isValidRequest(request)` | `Promise<boolean>` | `[PonchoPay] Signature header not found` if there's no `signature` header; a `TypeError` if the body has already been read |
+  | `client.parseRequest<T>(request)` | `Promise<T>` | As `isValidRequest` and `parseCallback` |
+
+  The `Request` methods read a clone, so the body stays readable after them. Wrap `isValidRequest`
+  in `try`/`catch`.
+
+  <Fragment slot="code">
+    ```ts title="app/webhooks/ponchopay/route.ts (Next.js)"
+    import { createHmac, timingSafeEqual } from 'node:crypto';
+
+    const key = process.env.PONCHOPAY_INTEGRATION_KEY!;
+
+    function isValidSignature(rawBody: string, signature: string | null): boolean {
+      if (!signature) return false;
+      const expected = Buffer.from(createHmac('sha256', key).update(rawBody, 'utf8').digest('base64url'));
+      const received = Buffer.from(signature);
+      return received.length === expected.length && timingSafeEqual(received, expected);
+    }
+
+    // The fields this handler reads
+    type PaymentEvent = {
+      id: string;
+      event: string;
+      payment: { amount: number; refunded_amount: number };
+      request: { metadata: string };
+    };
+
+    export async function POST(request: Request) {
+      const rawBody = await request.text();
+      if (!isValidSignature(rawBody, request.headers.get('signature'))) {
+        return new Response('Invalid signature', { status: 401 });
+      }
+      const event = JSON.parse(rawBody) as PaymentEvent;
+
+      if (!(await alreadyHandled(event.id))) {
+        const order = await findOrder(event.request.metadata);
+        switch (event.event) {
+          case 'payment_completed':
+            if (event.payment.amount === order.totalPence) {
+              await markOrderPaid(order);
+            } else {
+              await flagForReview(order, event);
+            }
+            break;
+          case 'payment_refunded':
+            await recordRefund(order, event.payment.refunded_amount);
+            break;
+        }
+      }
+      return new Response(null, { status: 204 });
+    }
+    ```
+
+    ```ts title="Express"
+    // isValidSignature and PaymentEvent as above.
+    // express.raw keeps the raw body.
+    app.post('/webhooks/ponchopay', express.raw({ type: 'application/json' }), (req, res) => {
+      const rawBody = req.body.toString('utf8');
+      if (!isValidSignature(rawBody, req.get('signature') ?? null)) {
+        return res.status(401).send('Invalid signature');
+      }
+      const event = JSON.parse(rawBody) as PaymentEvent;
+      // …handle it as above
+      res.sendStatus(204);
+    });
+    ```
+  </Fragment>
+</ApiColumns>
+
+## Migrating from 1.x webhook helpers
+
+<ApiColumns>
+  2.0.0 removed the standalone 1.x helpers documented in Notion. Client methods with the same names
+  take different arguments.
+
+  | 1.x (Notion) | 2.0.x |
+  | --- | --- |
+  | `await isValidCallback(key, request)` | `await client.isValidRequest(request)`, or `client.isValidCallback(signature, rawBody)` for a raw body |
+  | `await parseCallback(key, request)` | `await client.parseRequest(request)`, or `client.parseCallback(signature, rawBody)` for a raw body |
+
+  - The key moves to `new Client(key)`.
+  - `isValidCallback` and `parseCallback` take the `signature` header and raw body string, and are
+    synchronous.
+  - `isValidRequest` rejects a missing `signature` header. 1.x resolved to `false`.
+  - `parseCallback` and `parseRequest` reject bodies that aren't a JSON object.
+
+  The 1.x helpers verify signatures correctly. On 2.0.0 and 2.0.1,
+  [verify by hand](#handle-webhooks) instead of using the new methods.
+
+  <Fragment slot="code">
+    ```ts title="1.x (Notion)"
+    import { parseCallback } from '@ponchopay/pp-nodejs';
+
+    const event = await parseCallback(key, request);
+    ```
+
+    ```ts title="2.0.x method (once signatures are fixed)"
+    import { Client } from '@ponchopay/pp-nodejs';
+
+    const client = new Client(key);
+    const event = await client.parseRequest(request);
+    ```
+  </Fragment>
+</ApiColumns>
+
+## Manage payments
+
+<ApiColumns>
+  These methods send a [management JWT](/getting-started/authentication/#management-jwt) built from
+  the `urn` and `email` you pass. `email` records who made the change and needn't be a PonchoPay
+  user.
+
+  - `updatePaymentMethod()` takes a `PaymentMethodType`: `card`, `childcare-voucher` or
+    `tax-free-childcare`. These differ from the webhook names.
+  - [Refund a payment method](/endpoints/refund-payment-method/) lists what `refundPaymentMethod()`
+    can refund. To refund a recurring payment, refund the payments it generated.
+
+  The IDs come from your webhooks: `payment.id`, `payment.payment_methods[].id` and
+  `subscription.id`.
+
+  <Fragment slot="code">
+    ```ts
+    import { PaymentMethodType } from '@ponchopay/pp-nodejs';
+
+    const who = { urn: 'INTTEST', email: 'admin@club.example.com' };
+
+    const status = await client.validateLocationUrn(who);
+    // { verification_status, card_payments_enabled, … }
+
+    await client.updatePaymentMethod(paymentMethodId, {
+      ...who,
+      type: PaymentMethodType.ChildcareVouchers,
+      amount: 4274,
+      voucher_provider: 'cooperating_helping_4ever',
+    });
+
+    await client.refundPaymentMethod(paymentMethodId, { ...who, amount: 1000 });
+
+    await client.cancelPayment(paymentId, who);
+    await client.cancelRecursion(subscriptionId, who);
+    ```
+  </Fragment>
+</ApiColumns>
+
+## Errors
+
+<ApiColumns>
+  On an unexpected status, methods throw an `Error` whose message starts with `[PonchoPay]` and
+  includes the status code, such as
+  `[PonchoPay] Unexpected response. Expected 302 as status code but 400 was received.`
+
+  The error class isn't exported. The message omits PonchoPay's response body. To diagnose a `400`,
+  check your inputs against the endpoint's common errors, or call the endpoint directly. Network
+  errors are thrown unchanged.
+
+  <Fragment slot="code">
+    ```ts
+    try {
+      const checkoutUrl = await client.initiatePayment(init);
+      res.redirect(303, checkoutUrl);
+    } catch (error) {
+      if (error instanceof Error && error.message.startsWith('[PonchoPay]')) {
+        logger.warn('PonchoPay rejected the payment', { error: error.message, init });
+        return res.status(502).send('Payment could not be started');
+      }
+      throw error;
+    }
+    ```
+  </Fragment>
+</ApiColumns>
+
+## Reference
+
+<ApiColumns>
+  | Declaration | Returns | API |
+  | --- | --- | --- |
+  | `new Client(key: string, base?: string)` | A client. `base` defaults to `https://pay.ponchopay.com/` | |
+  | `client.initiatePayment(init: PaymentInit): Promise<string>` | The checkout URL | [Initiate a payment](/endpoints/initiate-payment/) |
+  | `client.initiateSubscription(init: SubscriptionInit): Promise<string>` | The set-up URL | [Initiate a subscription](/endpoints/initiate-subscription/) |
+  | `client.validateLocationUrn(payload: JWTPayload): Promise<object>` | `{ verification_status, card_payments_enabled, childcare_voucher_payments_enabled, tax_free_childcare_payments_enabled }` | [Validate location](/endpoints/validate-location/) |
+  | `client.updatePaymentMethod(paymentMethodId: string, update: PaymentMethodUpdate): Promise<void>` | Nothing | [Update a payment method](/endpoints/update-payment-method/) |
+  | `client.refundPaymentMethod(paymentMethodId: string, refund: PaymentMethodRefund): Promise<void>` | Nothing | [Refund a payment method](/endpoints/refund-payment-method/) |
+  | `client.cancelPayment(paymentId: string, payload: JWTPayload): Promise<void>` | Nothing | [Cancel a payment](/endpoints/cancel-payment/) |
+  | `client.cancelRecursion(recursionId: string, payload: JWTPayload): Promise<void>` | Nothing | [Cancel a subscription](/endpoints/cancel-subscription/) |
+  | `createToken(key: string, metadata: string): string` | The initiation token | [Initiation token](/getting-started/authentication/#initiation-token) |
+  | `createJWT(urn: string, key: string, email: string, data: string): Promise<string>` | The management JWT, valid for 5 seconds. `data` is the request body | [Management JWT](/getting-started/authentication/#management-jwt) |
+  | `client.parseRequest<T extends object>(request: Request): Promise<T>` | The verified, parsed webhook body. Rejects every real webhook in [2.0.0 and 2.0.1](#handle-webhooks) | [Webhooks](/webhooks/overview/#verify-and-handle-webhooks) |
+  | `client.parseCallback<T extends object>(signature: string, payload: string): T` | The same, from the header and raw body. Throws instead of rejecting | [Webhooks](/webhooks/overview/#verify-and-handle-webhooks) |
+  | `client.isValidRequest(request: Request): Promise<boolean>` | Whether the signature matches. `false` for every real webhook in 2.0.0 and 2.0.1 | [Webhooks](/webhooks/overview/#verify-and-handle-webhooks) |
+  | `client.isValidCallback(signature: string, payload: string): boolean` | The same, from the header and raw body | [Webhooks](/webhooks/overview/#verify-and-handle-webhooks) |
+  | `Weekday` | Enum: `Monday` … `Sunday` (`'monday'` … `'sunday'`) | [SubscriptionRepetition](/objects/subscription-repetition/) |
+  | `PaymentMethodType` | Enum: `Card`, `ChildcareVouchers`, `TaxFreeChildcare` | [UpdatePaymentMethod](/endpoints/update-payment-method/) |
+
+  The SDK doesn't export these parameter types:
+
+  - `PaymentInit`, `SubscriptionInit`: the initiation endpoint's parameters without `token`.
+  - `JWTPayload`: `{ urn: string; email: string }`, the location's URN and who made the request.
+  - `PaymentMethodUpdate`: `JWTPayload` plus the
+    [Update a payment method](/endpoints/update-payment-method/) body.
+  - `PaymentMethodRefund`: `JWTPayload` plus `amount`.
+
+  <Aside title="Telemetry">
+    Every request sends an `x-telemetry` header with the SDK's name and version and your Node.js
+    version, platform and architecture. It contains no personal or payment data.
+  </Aside>
+</ApiColumns>

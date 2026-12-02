@@ -1,0 +1,21 @@
+---
+title: SubscriptionCallback
+description: The body of every recurring payment webhook.
+---
+
+import Fields from '../../../components/Fields.astro';
+import Example from '../../../components/Example.astro';
+
+The JSON body of every [recurring payment webhook](/webhooks/overview/#recurring-payments). [Verify the signature](/webhooks/overview/#verify-and-handle-webhooks) before using it.
+
+## Headers
+
+<Fields schema="WebhookHeaders" />
+
+## Body
+
+<Fields schema="SubscriptionCallback" />
+
+## Example
+
+<Example schema="SubscriptionCallback" overrides={{ 'request.metadata': 'membership-2291', 'subscription.payment_methods.0.amount': 8500, 'subscription.payment_methods.0.id': 'b7d9f1a3-4c6e-4a8b-9d0f-3e5a7c9b1d42' }} />

@@ -1,0 +1,21 @@
+---
+title: PaymentCallback
+description: The body of every payment webhook.
+---
+
+import Fields from '../../../components/Fields.astro';
+import Example from '../../../components/Example.astro';
+
+The JSON body of every [payment webhook](/webhooks/overview/#payment-lifecycle). [Verify the signature](/webhooks/overview/#verify-and-handle-webhooks) before using it.
+
+## Headers
+
+<Fields schema="WebhookHeaders" />
+
+## Body
+
+<Fields schema="PaymentCallback" />
+
+## Example
+
+<Example schema="PaymentCallback" />

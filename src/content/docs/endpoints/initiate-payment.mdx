@@ -1,0 +1,182 @@
+---
+title: Initiate a payment
+description: Create a payment in PonchoPay and get the checkout URL to send the parent to.
+tableOfContents: false
+sidebar:
+  label: Initiate payment
+  order: 2
+  badge:
+    text: POST
+    variant: success
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Endpoint from '../../../components/Endpoint.astro';
+import ApiColumns from '../../../components/ApiColumns.astro';
+import Fields from '../../../components/Fields.astro';
+import Example from '../../../components/Example.astro';
+
+<ApiColumns>
+  Creates a payment for one of your locations. Send the parent to the checkout URL in the `302`
+  response's `Location` header. See [payment lifecycle](/getting-started/payment-lifecycle/).
+
+  Call it from your server, or post a form to it from the browser with
+  [`<pp-payment>`](/sdks/browser/#pp-payment) or a plain HTML form.
+
+  <Fragment slot="code">
+    <Endpoint method="POST" path="/api/integration/generic/initiate" />
+  </Fragment>
+</ApiColumns>
+
+## Authentication
+
+<ApiColumns>
+  Include a `token` computed from your integration key and the request's `metadata`. See
+  [initiation token](/getting-started/authentication/#initiation-token). The SDKs compute it.
+
+  <Aside type="danger" title="Keep your integration key on your server">
+    Compute the `token` on your server, even when the browser submits the request. Never put the
+    integration key in browser code, a mobile app or a public repository.
+  </Aside>
+
+  <Fragment slot="code">
+    ```txt
+    token = base64( sha256( metadata + "." + integrationKey ) )
+    ```
+  </Fragment>
+</ApiColumns>
+
+## Parameters
+
+<ApiColumns>
+  Send JSON or form data (`application/x-www-form-urlencoded` or `multipart/form-data`). In form
+  data, nest with square brackets: `constraints[minimum_card_amount]=500`,
+  `line_items[0][description]=Holiday club day`.
+
+  <Fields schema="InitiatePayment" />
+
+  <Fragment slot="code">
+    <Tabs syncKey="lang">
+      <TabItem label="Node.js">
+        ```ts
+        import { Client } from '@ponchopay/pp-nodejs';
+
+        // INTTEST is a demo location: use your demo key and base URL.
+        // In production, omit the base URL (defaults to https://pay.ponchopay.com/).
+        const client = new Client(process.env.PONCHOPAY_INTEGRATION_KEY, 'https://demo.ponchopay.com/');
+
+        const checkoutUrl = await client.initiatePayment({
+          urn: 'INTTEST',
+          amount: 4274, // £42.74
+          metadata: 'order-67651',
+          email: 'parent@example.com',
+        });
+
+        res.redirect(checkoutUrl); // e.g. Express
+        ```
+      </TabItem>
+      <TabItem label="PHP">
+        ```php
+        <?php
+
+        use PonchoPay\Client;
+
+        // INTTEST is a demo location: use your demo key and base URL.
+        // In production, omit the base URL (defaults to https://pay.ponchopay.com/).
+        $client = new Client(getenv('PONCHOPAY_INTEGRATION_KEY'), 'https://demo.ponchopay.com/');
+
+        $checkoutUrl = $client->initiatePayment([
+            'urn' => 'INTTEST',
+            'amount' => 4274, // £42.74
+            'metadata' => 'order-67651',
+            'email' => 'parent@example.com',
+        ]);
+
+        header('Location: ' . $checkoutUrl, true, 302);
+        ```
+      </TabItem>
+      <TabItem label="pp-browser">
+        ```html
+        <script src="https://pay.ponchopay.com/api/integration/generic/asset/pp-browser.1.3.1.min.js"></script>
+
+        <!-- INTTEST is a demo location. In production, leave out base. -->
+        <pp-payment
+          base="https://demo.ponchopay.com/"
+          token="TOKEN_FROM_YOUR_SERVER"
+          urn="INTTEST"
+          amount="4274"
+          metadata="order-67651"
+          email="parent@example.com"
+        >Pay with PonchoPay</pp-payment>
+        ```
+      </TabItem>
+      <TabItem label="HTML form">
+        ```html
+        <!-- INTTEST is a demo location. In production, post to https://pay.ponchopay.com/api/integration/generic/initiate -->
+        <form method="post" action="https://demo.ponchopay.com/api/integration/generic/initiate">
+          <input type="hidden" name="token" value="TOKEN_FROM_YOUR_SERVER" />
+          <input type="hidden" name="urn" value="INTTEST" />
+          <input type="hidden" name="amount" value="4274" />
+          <input type="hidden" name="metadata" value="order-67651" />
+          <input type="hidden" name="email" value="parent@example.com" />
+          <button type="submit">Pay with PonchoPay</button>
+        </form>
+        ```
+      </TabItem>
+      <TabItem label="cURL">
+        ```bash
+        # PONCHOPAY_INTEGRATION_KEY: your demo key. INTTEST is a demo location.
+        METADATA='order-67651'
+        TOKEN=$(printf '%s' "$METADATA.$PONCHOPAY_INTEGRATION_KEY" \
+          | openssl dgst -sha256 -binary | base64)
+
+        curl -i https://demo.ponchopay.com/api/integration/generic/initiate \
+          -H 'Content-Type: application/json' \
+          -d '{
+            "urn": "INTTEST",
+            "amount": 4274,
+            "metadata": "'"$METADATA"'",
+            "email": "parent@example.com",
+            "token": "'"$TOKEN"'"
+          }'
+        ```
+      </TabItem>
+    </Tabs>
+
+    <Example
+      schema="InitiatePayment"
+      title="Body with line items and a minimum card amount"
+      include={['constraints']}
+      overrides={{
+        amount: 4274,
+        line_items: [
+          { description: 'Holiday club day', amount: 2000, quantity: 2 },
+          { description: 'Packed lunch', amount: 274, quantity: 1 },
+        ],
+      }}
+    />
+  </Fragment>
+</ApiColumns>
+
+## Returns
+
+<ApiColumns>
+  **`302 Found`**: the payment was created. `Location` is its checkout URL.
+
+  **`400 Bad Request`**: nothing was created. Common messages:
+
+  | Message | What to check |
+  | --- | --- |
+  | `Invalid token or provider not setup` | The token was computed with the wrong key or different `metadata`, or the `urn` isn't one of your locations. |
+  | `Minimum card amount can not be more than total amount` | `constraints.minimum_card_amount` is larger than `amount`. |
+  | `Card payment method must be allowed when specifying a minimum card amount` | Card payments aren't turned on for the provider. |
+  | `Invalid body` | `metadata` is missing, or the line items don't add up to `amount`. |
+  | A validation message naming the parameter | A parameter is missing or the wrong type. |
+
+  <Fragment slot="code">
+    ```http title="Response"
+    HTTP/1.1 302 Found
+    Location: <checkout URL for this payment>
+    ```
+  </Fragment>
+</ApiColumns>

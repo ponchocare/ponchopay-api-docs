@@ -1,0 +1,42 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          # Full history, so each page's "Last updated" date comes from its own last commit.
+          fetch-depth: 0
+      - name: Build with Astro
+        uses: withastro/action@v6
+        with:
+          package-manager: pnpm@10.28.2
+        # Builds for https://docs.ponchopay.com/ (astro.config.mjs, public/CNAME). For another host,
+        # set SITE_URL and BASE_PATH in env here.
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
