@@ -33,6 +33,10 @@ export default defineConfig({
       },
       favicon: '/favicon.svg',
       customCss: ['./src/styles/fonts.css', './src/styles/theme.css'],
+      head: [
+        // Gellix comes from pay.ponchopay.com (see src/styles/fonts.css): connect early.
+        { tag: 'link', attrs: { rel: 'preconnect', href: 'https://pay.ponchopay.com', crossorigin: '' } },
+      ],
       social: [
         { icon: 'github', label: 'GitHub', href: 'https://github.com/ponchocare' },
         { icon: 'email', label: 'Email support', href: 'mailto:support@ponchopay.com' },

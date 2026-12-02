@@ -1,28 +1,45 @@
-/* Gellix: PonchoPay's brand typeface (Regular, Medium, SemiBold and Bold per the brand guidelines). */
+/*
+ * Gellix, PonchoPay's brand typeface, loaded from pay.ponchopay.com. This repo is public, and
+ * Gellix's licence doesn't let us keep the font files in it.
+ *
+ * pay.ponchopay.com allows docs.ponchopay.com to use them with an Access-Control-Allow-Origin
+ * header (ponchocare/ponchopay PP-1757). Anywhere else, including local development, or if that
+ * header or the server is missing, the browser blocks the first source and uses the second: Plus
+ * Jakarta Sans, a close free lookalike under the SIL Open Font License, bundled here
+ * (src/fonts/plus-jakarta-sans/, latin subset). Browsers only download it when Gellix fails.
+ */
 @font-face {
   font-family: 'Gellix';
-  src: url('../fonts/Gellix-Regular.woff2') format('woff2');
+  src:
+    url('https://pay.ponchopay.com/fonts/GellixRegular.woff2') format('woff2'),
+    url('../fonts/plus-jakarta-sans/plus-jakarta-sans-latin-400-normal.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'Gellix';
-  src: url('../fonts/Gellix-Medium.woff2') format('woff2');
+  src:
+    url('https://pay.ponchopay.com/fonts/GellixMedium.woff2') format('woff2'),
+    url('../fonts/plus-jakarta-sans/plus-jakarta-sans-latin-500-normal.woff2') format('woff2');
   font-weight: 500;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'Gellix';
-  src: url('../fonts/Gellix-SemiBold.woff2') format('woff2');
+  src:
+    url('https://pay.ponchopay.com/fonts/GellixSemiBold.woff2') format('woff2'),
+    url('../fonts/plus-jakarta-sans/plus-jakarta-sans-latin-600-normal.woff2') format('woff2');
   font-weight: 600;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'Gellix';
-  src: url('../fonts/Gellix-Bold.woff2') format('woff2');
+  src:
+    url('https://pay.ponchopay.com/fonts/GellixBold.woff2') format('woff2'),
+    url('../fonts/plus-jakarta-sans/plus-jakarta-sans-latin-700-normal.woff2') format('woff2');
   font-weight: 700;
   font-style: normal;
   font-display: swap;
