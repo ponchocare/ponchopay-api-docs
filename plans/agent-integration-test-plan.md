@@ -56,7 +56,7 @@ own development pass and its own session.
 
 ```text
 You are integrating PonchoPay payments into this codebase. PonchoPay takes childcare payments
-(card, Pay by Bank, Tax-Free Childcare, childcare vouchers) in one hosted checkout.
+(Card, Pay by Bank, Tax-Free Childcare, Childcare Vouchers) in one hosted checkout.
 
 Docs: https://<docs-host>/llms-full.txt (whole docs, one file). Read it before writing code.
 Index: https://<docs-host>/llms.txt
