@@ -24,7 +24,7 @@ export default defineConfig({
     starlight({
       title: 'PonchoPay API',
       description:
-        'Integrate PonchoPay payments, recurring payments and webhooks: cards, Tax-Free Childcare and childcare vouchers in one checkout.',
+        'Integrate PonchoPay payments, recurring payments and webhooks: cards, Tax-Free Childcare and Childcare Vouchers in one checkout.',
       logo: {
         light: './src/assets/logo-light.svg',
         dark: './src/assets/logo-dark.svg',
@@ -51,7 +51,7 @@ export default defineConfig({
         starlightLlmsTxt({
           projectName: 'PonchoPay API',
           details: [
-            'PonchoPay takes UK childcare payments (card, Pay by Bank, Tax-Free Childcare, childcare vouchers) in one hosted checkout.',
+            'PonchoPay takes UK childcare payments (card, Pay by Bank, Tax-Free Childcare, Childcare Vouchers) in one hosted checkout.',
             '',
             '- Build against demo (https://demo.ponchopay.com/) before production (https://pay.ponchopay.com/).',
             '- Amounts are integers in pence.',

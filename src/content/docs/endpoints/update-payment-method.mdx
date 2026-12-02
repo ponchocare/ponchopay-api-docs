@@ -126,7 +126,7 @@ import Example from '../../../components/Example.astro';
   | `Invalid update` | The payment method is already in bank. |
   | `Something went wrong` | The payment is an Express checkout payment, or the payment method was charged to the parent's card (for example through the payment guarantee). |
 
-  A request that changes nothing returns `204` and sends no webhook. For a childcare voucher payment
+  A request that changes nothing returns `204` and sends no webhook. For a Childcare Voucher payment
   method, include its current `voucher_provider`. Otherwise the request counts as a change.
 
   An invalid or expired token is rejected.

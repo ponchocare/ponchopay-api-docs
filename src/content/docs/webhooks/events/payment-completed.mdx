@@ -22,14 +22,14 @@ import Example from '../../../../components/Example.astro';
     [scheduled subscription payment](/getting-started/subscription-lifecycle/#each-scheduled-payment),
     when the charge succeeds. If it fails, PonchoPay retries over several days, so this can come
     days after `payment_captured`, or never.
-  - **Standard Tax-Free Childcare or childcare vouchers**: when PonchoPay finds the money in the
+  - **Standard Tax-Free Childcare or Childcare Vouchers**: when PonchoPay finds the money in the
     provider's bank, usually within hours for Tax-Free Childcare.
     [`payment_reported_complete`](/webhooks/events/payment-reported-complete/) comes first.
 
   [Allocate the place](/getting-started/payment-lifecycle/#when-to-allocate-the-place) now if you
   waited for this event.
 
-  <Aside type="caution" title="Childcare vouchers can take a few days">
+  <Aside type="caution" title="Childcare Vouchers can take a few days">
     Voucher providers' payment terms can delay `payment_completed` by a few days. If you wait for
     this event, hold the place until then, or allocate on `payment_captured` instead.
   </Aside>

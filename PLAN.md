@@ -115,7 +115,7 @@ the SDK parameters without duplicating them.
 - **SDK pages**: reuse the API definitions with `<Fields>` (`omit` hides fields the SDK fills in,
   such as `token`) and link each method to its endpoint page.
 - **Language**: plain British English, sentence case. Use PonchoPay's terms: provider, parent,
-  Tax-Free Childcare, childcare vouchers, recurring payment (the API calls it subscription), in
+  Tax-Free Childcare, Childcare Vouchers, recurring payment (the API calls it subscription), in
   bank. Amounts in pence with a £ example.
 - **Examples** use the demo URN `INTTEST`, `metadata: 'order-67651'` (payments) or
   `'membership-2291'` (recurring payments), `parent@example.com`, and read the key from

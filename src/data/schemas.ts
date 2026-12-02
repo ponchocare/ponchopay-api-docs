@@ -45,7 +45,7 @@ export interface Schema {
 
 const PAYMENT_METHOD_TYPES: EnumValue[] = [
   { value: 'tax_free_childcare', description: 'Tax-Free Childcare.' },
-  { value: 'childcare_vouchers', description: 'Childcare vouchers.' },
+  { value: 'childcare_vouchers', description: 'Childcare Vouchers.' },
   { value: 'credit_debit_card', description: 'Credit or debit card, including Klarna and Pay by Bank (see `variant`).' },
 ];
 
@@ -193,7 +193,7 @@ export const schemas = {
         enum: [
           { value: 'payment_captured', description: 'Payment secured. The parent paid by card, Pay by Bank or Express Tax-Free Childcare, or left a card as a guarantee for Standard Tax-Free Childcare or vouchers (only with payment guarantee on). For a scheduled subscription payment, sent before the charge.' },
           { value: 'payment_updated', description: 'Amount or a payment method changed.' },
-          { value: 'payment_reported_complete', description: "Parent says they've paid with Standard Tax-Free Childcare or childcare vouchers, outside PonchoPay. Sent automatically for a scheduled subscription payment." },
+          { value: 'payment_reported_complete', description: "Parent says they've paid with Standard Tax-Free Childcare or Childcare Vouchers, outside PonchoPay. Sent automatically for a scheduled subscription payment." },
           { value: 'payment_completed', description: 'Payment confirmed. Standard Tax-Free Childcare and vouchers on the current lifecycle are confirmed once found in the bank.' },
           { value: 'payment_in_bank', description: "PonchoPay found the payment in the provider's bank account." },
           { value: 'payment_refunded', description: 'Payment fully or partly refunded.' },
@@ -513,7 +513,7 @@ export const schemas = {
         name: 'childcare_voucher_payments_enabled',
         type: 'boolean',
         example: true,
-        description: 'Whether the location can take childcare vouchers.',
+        description: 'Whether the location can take Childcare Vouchers.',
       },
       {
         name: 'tax_free_childcare_payments_enabled',
@@ -724,7 +724,7 @@ export const schemas = {
           'Payment method type. Webhooks use different names (`credit_debit_card`, `childcare_vouchers`, `tax_free_childcare`). Only `tax-free-childcare` and `childcare-voucher` can be swapped. A swap gives the payment method a new ID.',
         enum: [
           { value: 'card', description: 'Card, including Apple Pay, Google Pay, Klarna and Pay by Bank.' },
-          { value: 'childcare-voucher', description: 'Childcare vouchers.' },
+          { value: 'childcare-voucher', description: 'Childcare Vouchers.' },
           { value: 'tax-free-childcare', description: 'Tax-Free Childcare.' },
         ],
       },
