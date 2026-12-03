@@ -17,7 +17,7 @@ import AgentPrompt from '../../../components/AgentPrompt.astro';
   [tokens and JWTs](/getting-started/authentication/), creates payments and recurring payments, and
   updates, refunds and cancels them.
 
-  Latest release: **2.0.1**. Minimum: **2.0.0**. In 1.x,
+  Use **2.0.2** or later. In 2.0.0 and 2.0.1 the webhook methods reject every real webhook. In 1.x,
   `initiateSubscription` doesn't return the set-up URL, and the
   [webhook helpers differ](#migrating-from-1x-webhook-helpers).
 
@@ -28,8 +28,8 @@ import AgentPrompt from '../../../components/AgentPrompt.astro';
   - Server only.
 
   <Aside title="Using an AI agent?">
-    Give it the [Node.js prompt](/getting-started/ai-agents/). It covers the setup and the webhook
-    workaround for 2.0.x.
+    Give it the [Node.js prompt](/getting-started/ai-agents/). It covers the setup and webhook
+    handling.
 
     <details class="pp-agent-prompt">
       <summary>Show the prompt</summary>
@@ -39,7 +39,7 @@ import AgentPrompt from '../../../components/AgentPrompt.astro';
 
   <Fragment slot="code">
     ```bash title="Install"
-    npm install @ponchopay/pp-nodejs@^2.0.1
+    npm install @ponchopay/pp-nodejs@^2.0.2
     ```
   </Fragment>
 </ApiColumns>
@@ -140,14 +140,9 @@ import AgentPrompt from '../../../components/AgentPrompt.astro';
 ## Handle webhooks
 
 <ApiColumns>
-  <Aside type="caution" title="Verify webhooks by hand for now">
-    In 2.0.0 and 2.0.1, the webhook methods expect the `signature` header in padded Base64.
-    PonchoPay signs with unpadded URL-safe Base64. For every real webhook, `parseRequest` rejects,
-    `parseCallback` throws, and `isValidRequest` and `isValidCallback` return `false`. Verify with
-    `node:crypto` as shown.
-  </Aside>
-
-  Follow [Verify and handle webhooks](/webhooks/overview/#verify-and-handle-webhooks). The body is a
+  `client.parseRequest(request)` checks the `signature` header against the raw body and parses it,
+  covering steps 1 to 3 of [Verify and handle webhooks](/webhooks/overview/#verify-and-handle-webhooks).
+  Then skip events you've already handled and act on the rest. The body is a
   [PaymentCallback](/objects/payment-callback/) or
   [SubscriptionCallback](/objects/subscription-callback/). The SDK exports no type for it.
 
@@ -165,16 +160,9 @@ import AgentPrompt from '../../../components/AgentPrompt.astro';
 
   <Fragment slot="code">
     ```ts title="app/webhooks/ponchopay/route.ts (Next.js)"
-    import { createHmac, timingSafeEqual } from 'node:crypto';
+    import { Client } from '@ponchopay/pp-nodejs';
 
-    const key = process.env.PONCHOPAY_INTEGRATION_KEY!;
-
-    function isValidSignature(rawBody: string, signature: string | null): boolean {
-      if (!signature) return false;
-      const expected = Buffer.from(createHmac('sha256', key).update(rawBody, 'utf8').digest('base64url'));
-      const received = Buffer.from(signature);
-      return received.length === expected.length && timingSafeEqual(received, expected);
-    }
+    const client = new Client(process.env.PONCHOPAY_INTEGRATION_KEY!, process.env.PONCHOPAY_BASE_URL);
 
     // The fields this handler reads
     type PaymentEvent = {
@@ -185,11 +173,13 @@ import AgentPrompt from '../../../components/AgentPrompt.astro';
     };
 
     export async function POST(request: Request) {
-      const rawBody = await request.text();
-      if (!isValidSignature(rawBody, request.headers.get('signature'))) {
-        return new Response('Invalid signature', { status: 401 });
+      let event: PaymentEvent;
+      try {
+        // Checks the signature header against the raw body, then parses it
+        event = await client.parseRequest<PaymentEvent>(request);
+      } catch {
+        return new Response('Invalid webhook', { status: 401 });
       }
-      const event = JSON.parse(rawBody) as PaymentEvent;
 
       if (!(await alreadyHandled(event.id))) {
         const order = await findOrder(event.request.metadata);
@@ -211,14 +201,15 @@ import AgentPrompt from '../../../components/AgentPrompt.astro';
     ```
 
     ```ts title="Express"
-    // isValidSignature and PaymentEvent as above.
+    // client and PaymentEvent as above.
     // express.raw keeps the raw body.
     app.post('/webhooks/ponchopay', express.raw({ type: 'application/json' }), (req, res) => {
-      const rawBody = req.body.toString('utf8');
-      if (!isValidSignature(rawBody, req.get('signature') ?? null)) {
-        return res.status(401).send('Invalid signature');
+      let event: PaymentEvent;
+      try {
+        event = client.parseCallback<PaymentEvent>(req.get('signature') ?? '', req.body.toString('utf8'));
+      } catch {
+        return res.status(401).send('Invalid webhook');
       }
-      const event = JSON.parse(rawBody) as PaymentEvent;
       // …handle it as above
       res.sendStatus(204);
     });
@@ -232,7 +223,7 @@ import AgentPrompt from '../../../components/AgentPrompt.astro';
   2.0.0 removed the standalone 1.x helpers documented in Notion. Client methods with the same names
   take different arguments.
 
-  | 1.x (Notion) | 2.0.x |
+  | 1.x (Notion) | 2.0.2 and later |
   | --- | --- |
   | `await isValidCallback(key, request)` | `await client.isValidRequest(request)`, or `client.isValidCallback(signature, rawBody)` for a raw body |
   | `await parseCallback(key, request)` | `await client.parseRequest(request)`, or `client.parseCallback(signature, rawBody)` for a raw body |
@@ -243,8 +234,8 @@ import AgentPrompt from '../../../components/AgentPrompt.astro';
   - `isValidRequest` rejects a missing `signature` header. 1.x resolved to `false`.
   - `parseCallback` and `parseRequest` reject bodies that aren't a JSON object.
 
-  The 1.x helpers verify signatures correctly. On 2.0.0 and 2.0.1,
-  [verify by hand](#handle-webhooks) instead of using the new methods.
+  The 1.x helpers verify signatures correctly, but 2.0.0 and 2.0.1 reject every real webhook, so
+  upgrade straight to 2.0.2.
 
   <Fragment slot="code">
     ```ts title="1.x (Notion)"
@@ -253,7 +244,7 @@ import AgentPrompt from '../../../components/AgentPrompt.astro';
     const event = await parseCallback(key, request);
     ```
 
-    ```ts title="2.0.x method (once signatures are fixed)"
+    ```ts title="2.0.2 and later"
     import { Client } from '@ponchopay/pp-nodejs';
 
     const client = new Client(key);
@@ -343,9 +334,9 @@ import AgentPrompt from '../../../components/AgentPrompt.astro';
   | `client.cancelRecursion(recursionId: string, payload: JWTPayload): Promise<void>` | Nothing | [Cancel a subscription](/endpoints/cancel-subscription/) |
   | `createToken(key: string, metadata: string): string` | The initiation token | [Initiation token](/getting-started/authentication/#initiation-token) |
   | `createJWT(urn: string, key: string, email: string, data: string): Promise<string>` | The management JWT, valid for 5 seconds. `data` is the request body | [Management JWT](/getting-started/authentication/#management-jwt) |
-  | `client.parseRequest<T extends object>(request: Request): Promise<T>` | The verified, parsed webhook body. Rejects every real webhook in [2.0.0 and 2.0.1](#handle-webhooks) | [Webhooks](/webhooks/overview/#verify-and-handle-webhooks) |
+  | `client.parseRequest<T extends object>(request: Request): Promise<T>` | The verified, parsed webhook body | [Webhooks](/webhooks/overview/#verify-and-handle-webhooks) |
   | `client.parseCallback<T extends object>(signature: string, payload: string): T` | The same, from the header and raw body. Throws instead of rejecting | [Webhooks](/webhooks/overview/#verify-and-handle-webhooks) |
-  | `client.isValidRequest(request: Request): Promise<boolean>` | Whether the signature matches. `false` for every real webhook in 2.0.0 and 2.0.1 | [Webhooks](/webhooks/overview/#verify-and-handle-webhooks) |
+  | `client.isValidRequest(request: Request): Promise<boolean>` | Whether the signature matches | [Webhooks](/webhooks/overview/#verify-and-handle-webhooks) |
   | `client.isValidCallback(signature: string, payload: string): boolean` | The same, from the header and raw body | [Webhooks](/webhooks/overview/#verify-and-handle-webhooks) |
   | `Weekday` | Enum: `Monday` … `Sunday` (`'monday'` … `'sunday'`) | [SubscriptionRepetition](/objects/subscription-repetition/) |
   | `PaymentMethodType` | Enum: `Card`, `ChildcareVouchers`, `TaxFreeChildcare` | [UpdatePaymentMethod](/endpoints/update-payment-method/) |

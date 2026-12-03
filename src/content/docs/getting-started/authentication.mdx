@@ -22,8 +22,8 @@ import jwtIoCheck from '../../../assets/jwt-io-check.png';
   | [Validate location](/endpoints/validate-location/), [update](/endpoints/update-payment-method/), [refund](/endpoints/refund-payment-method/) and cancel endpoints | A [JWT](#management-jwt) in the `Authorization` header |
   | [Webhooks](/webhooks/overview/) PonchoPay sends you | A [`signature` header](#webhook-signatures) you check |
 
-  The [Node.js](/sdks/nodejs/) and [PHP](/sdks/php/) SDKs create tokens and JWTs. The PHP SDK also
-  verifies webhooks. In Node.js, [verify them by hand](/sdks/nodejs/#handle-webhooks).
+  The [Node.js](/sdks/nodejs/) and [PHP](/sdks/php/) SDKs create tokens and JWTs and verify
+  webhooks (Node.js 2.0.2 or later).
 
   <Aside type="danger" title="Keep your integration key on your server">
     Compute tokens on your server. Never put the integration key in browser code, a mobile app or a

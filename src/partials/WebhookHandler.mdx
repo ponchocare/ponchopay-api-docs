@@ -22,13 +22,8 @@ import ApiColumns from '../components/ApiColumns.astro';
     keeps its original `id`, `date` and body, so handling it again can overwrite newer data.
   </Aside>
 
-  The [PHP SDK](/sdks/php/#handle-webhooks) (1.6.0 or later) does steps 1 to 3 and the parsing.
-
-  <Aside type="caution" title="pp-nodejs 2.0.x rejects genuine webhooks">
-    In `@ponchopay/pp-nodejs` 2.0.0 and 2.0.1, `parseRequest`, `parseCallback`, `isValidRequest` and
-    `isValidCallback` expect padded standard Base64 and reject every real webhook. Verify with
-    `node:crypto` as in the Node.js tabs.
-  </Aside>
+  The [PHP SDK](/sdks/php/#handle-webhooks) (1.6.0 or later) and the
+  [Node.js SDK](/sdks/nodejs/#handle-webhooks) (2.0.2 or later) do steps 1 to 3 and the parsing.
 
   <Fragment slot="code">
     <Tabs syncKey="lang">

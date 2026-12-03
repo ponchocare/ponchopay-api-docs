@@ -24,10 +24,10 @@ function sdkSection(variant: AgentPromptVariant, docs: string): string {
 Call the API over HTTP from the server, in this codebase's language. Endpoints are under \${PONCHOPAY_BASE_URL}api/. Build the initiation token, the management JWT and the webhook signature check exactly as the Authentication page says: the encodings differ (standard Base64 with padding for the token, URL-safe Base64 without padding for webhook signatures).`;
     case 'nodejs':
       return `## Use the Node.js SDK
-Use @ponchopay/pp-nodejs ^2.0.1 (Node.js 22 or later, ES modules, server only). SDK docs: ${docs}sdks/nodejs/
+Use @ponchopay/pp-nodejs ^2.0.2 (Node.js 22 or later, ES modules, server only). SDK docs: ${docs}sdks/nodejs/
 - Create one Client with the key and PONCHOPAY_BASE_URL.
 - initiatePayment() and initiateSubscription() return the URL to send the parent to.
-- In 2.0.0 and 2.0.1 the SDK's webhook helpers reject genuine webhooks. Verify signatures with node:crypto as the docs show, not with parseRequest, parseCallback, isValidRequest or isValidCallback.`;
+- Verify and parse webhooks with client.parseRequest(request), or client.parseCallback(signature, rawBody) with the raw body. It does the signature check in rule 4 for you. Don't use 2.0.0 or 2.0.1: their webhook helpers reject genuine webhooks.`;
     case 'php':
       return `## Use the PHP SDK
 Use ponchopay/pp-php ^1.6.1 (PHP 8.2 or later). SDK docs: ${docs}sdks/php/
