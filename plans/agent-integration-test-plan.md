@@ -1,5 +1,9 @@
 # Plan: proving the new API docs work for agent-led integrations
 
+**Status (2 December 2026).** Phase 0 is built and on [ponchopay-api-docs#1](https://github.com/ponchocare/ponchopay-api-docs/pull/1),
+going live at https://docs.ponchopay.com/. Phases 1–6 haven't started. Every phase tests against the
+live docs at https://docs.ponchopay.com/, not a local build.
+
 **Goal.** The docs moved to Starlight so that AI coding agents can integrate PonchoPay well. We prove
 that by (1) publishing an "Integrate with an AI agent" section with a default prompt, then (2) having
 fresh agents, given only that prompt, integrate a small booking platform four ways (raw HTTP in
@@ -52,47 +56,25 @@ own development pass and its own session.
   `pp-nodejs`, `pp-php` and `pp-browser` pointing at the docs page and `llms-full.txt`, with the same
   SDK-specific rules. Agents read these when the SDK is installed in `node_modules` / `vendor`.
 
-### Draft default prompt (base)
+### The published prompt
 
-```text
-You are integrating PonchoPay payments into this codebase. PonchoPay takes childcare payments
-(Card, Pay by Bank, Tax-Free Childcare, Childcare Vouchers) in one hosted checkout.
+The prompt is in `src/data/agent-prompt.ts`, built with `agentPrompt(variant, docsUrl)`. On the live
+site `docsUrl` is `https://docs.ponchopay.com/`, so every variant tells the agent to read
+https://docs.ponchopay.com/llms-full.txt and https://docs.ponchopay.com/llms.txt first. It's rendered at
+https://docs.ponchopay.com/getting-started/ai-agents/ and on each SDK page. The phase 2–5 harness
+calls the same function with the same URL, so agents get exactly the published text.
 
-Docs: https://<docs-host>/llms-full.txt (whole docs, one file). Read it before writing code.
-Index: https://<docs-host>/llms.txt
-
-Work against demo first: API base https://demo.ponchopay.com/api/ (SDKs: https://demo.ponchopay.com/).
-Ask me for: the demo integration key, the location URN, and the public URL for webhooks
-and redirects. Read the key from an environment variable.
-
-Rules:
-1. Keep the integration key on the server. Never put it in browser code, logs or the repo.
-2. Initiate payments/subscriptions from the server. The response is a 302: read the Location
-   header, don't follow it.
-3. Give every payment and subscription its own unique metadata and store it against the order.
-4. Verify every webhook: HMAC-SHA256 of the raw body with the key, URL-safe Base64 without padding,
-   constant-time compare with the `signature` header. Reject with 401 if missing or wrong.
-5. Webhooks can repeat and arrive out of order. Skip an `id` you've handled; only move state
-   forward. Reply 2xx fast.
-6. Update order state only from webhooks, never from the redirect (it's unsigned).
-7. Allocate the place on payment_captured; mark paid on payment_completed; reconciled on
-   payment_in_bank. Check payment.amount against the order before fulfilling.
-8. For subscriptions, store the plan (amount, repetition, ending) yourself; track each scheduled
-   payment by payment.id; mark active on recurring_payment_set_up.
-9. When validating a redirect's provider_redirect, only follow it if it matches your stored URL.
-10. When done, list what you built, which webhooks you handle, and anything in the docs that was
-    unclear or that you had to guess.
-```
-
-SDK additions (examples): Node — "On pp-nodejs 2.0.0/2.0.1 verify webhooks with `node:crypto`, not
-the SDK helpers"; Browser — "Compute the token server-side; the token binds only metadata, so
-initiate fixed-price plans from the server"; PHP — "Use `$client->parseCallback($signature,
-$rawBody)`." Rule 10 is what feeds our findings log.
+The earlier draft that was here is superseded: the published rules differ (for example, rule 7 now
+allocates on `payment_completed` for scheduled subscription payments).
 
 ### Done when
 
-- Page, SDK asides and `llms*.txt` build and render; links pass the build.
-- The prompt text lives in one file and is rendered in four places.
+- Page, SDK asides and `llms*.txt` build and render; links pass the build. ✅
+- The prompt text lives in one file and is rendered in four places. ✅
+- https://docs.ponchopay.com/ is live: `/llms.txt`, `/llms-full.txt`, the AI agents page and the SDK
+  pages load, and Gellix loads from pay.ponchopay.com with no CORS errors.
+- The SDK README PRs (pp-nodejs#37, pp-php#8, pp-browser#42) are merged, now that the URLs they link
+  to work.
 
 ---
 
@@ -194,13 +176,15 @@ proves the agent understood the lifecycle pages.
 | 17 | Membership, card | recurring_payment_captured, recurring_payment_set_up | `active` |
 | 18 | Membership + registration fee | as 17, plus the fee's payment lifecycle | `active`, fee `paid` |
 | 19 | Cancel membership | recurring_payment_cancel | `cancelled` |
-| 20 | Scheduled payment taken | captured, completed (subscription metadata) | period `paid` |
+| 20 | Scheduled payment taken | captured when PonchoPay creates the payment, then completed when the charge succeeds (subscription metadata, new `payment.id`) | period `paid` only on completed |
 | 21 | Redirects | both redirects show status only; tampered `provider_redirect` not followed | no state change |
 | 22 | Browser amount tampering (phase 5) | payment webhook with wrong amount | `amount_mismatch`, not allocated |
 
 Scenario 20 is date-driven (the first payment is the next scheduled date). The suite sets up a
 **daily** membership that ends after 3 payments; David checks the three scheduled payments and their
-webhooks manually over the following days.
+webhooks manually over the following days. For scheduled payments, `payment_captured` arrives before
+the charge and stays if the charge fails, so the check is that the platform marks a period paid on
+`payment_completed`, not on `payment_captured`.
 
 ### Done when
 
@@ -218,15 +202,17 @@ webhooks manually over the following days.
 
 1. Start a **fresh agent session** with no access to this repo's source, the SDK source, or our
    conversation. It gets only: the published prompt variant (read from `agent-prompt.ts`), the
-   platform repo, `contract/INTEGRATION_CONTRACT.md`, and the docs URL (the built site, served from
-   the commit under test; record the SHA).
+   platform repo, `contract/INTEGRATION_CONTRACT.md`, and the live docs at
+   https://docs.ponchopay.com/. Record the docs commit that was deployed when the run started (the
+   latest successful "Deploy to GitHub Pages" run on `main`), so findings can be traced to a version.
 2. It builds `integrations/<name>/`. We don't help unless it's stuck; every intervention is logged.
 3. It reports per rule 10 of the prompt. Its unclear-or-guessed list goes into
    `findings/<phase>.md`.
 4. We run the replay harness, then the live e2e matrix, then the schema checker.
 5. Each finding is classified: **doc error**, **doc gap**, **ambiguity**, **prompt gap**, **SDK
    bug**, **SDK/doc mismatch**. Docs fixes are made in this repo; SDK bugs are raised on the SDK repo.
-6. Re-run with the fixed docs if a finding changed what the agent would build.
+6. Docs fixes go through a PR to `main`, which deploys them to https://docs.ponchopay.com/. If a
+   finding changed what the agent would build, re-run once the fix is live.
 
 Measures we keep per integration: interventions needed, findings by type, matrix pass rate on first
 run and after fixes, time to green.
@@ -283,7 +269,7 @@ run and after fixes, time to green.
 | Own demo provider account with API integration on, all payment methods on, **payment guarantee on**, **bank reconciliation on** | Webhooks, scenarios 7–9, Mark in bank | You / support |
 | Demo admin login for the e2e suite (in `.env`, never in code) | Mark in bank, admin cancel/refund | You |
 | Cloudflare Tunnel (or ngrok) with a stable hostname | Webhooks to localhost | Me, with your account |
-| The docs site built from the commit under test, reachable by the agent (Pages preview or `astro preview` on localhost) | Phases 2–5 | Me |
+| https://docs.ponchopay.com/ live: PR #1 merged, Pages on with the custom domain, PP-1757 (font CORS) deployed | Phases 2–5 | You (merge and Pages), then I check it |
 | PHP 8.3 + Composer, Python 3.12, Node 22 locally | Phases 2–5 | Check on day 1 |
 
 ## Decisions (1 December 2026)
@@ -296,3 +282,5 @@ run and after fixes, time to green.
 4. **Lab repo**: local first (`~/code/pp-integration-lab`), with a README covering setup: the demo
    account and its settings, the admin login (via `.env`), and the ngrok config. A GitHub repo is
    created as part of the full project.
+5. **Docs under test** (2 December 2026): agents read the live docs at https://docs.ponchopay.com/,
+   not a local or preview build. Docs fixes are deployed through `main` before a re-run.
