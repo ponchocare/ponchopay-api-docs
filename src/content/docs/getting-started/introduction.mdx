@@ -7,6 +7,7 @@ sidebar:
 
 import { Aside, Steps, LinkCard, CardGrid } from '@astrojs/starlight/components';
 import enablePaymentMethods from '../../../assets/enable-payment-methods.png';
+import integrationUrns from '../../../assets/integration-urns.png';
 import { Image } from 'astro:assets';
 
 PonchoPay is the payments platform built for childcare. One integration gives parents a single
@@ -103,6 +104,8 @@ base URL and integration key for production.
    handle (one URL can take them all) and the [redirect](/redirects/payment-completed/) URLs. Then
    check the **Integration URNs** table at the bottom: each location should show **Verified** and
    the payment methods you turned on.
+
+   <Image src={integrationUrns} alt="The Integration URNs table: Brighton 898989 and London 131313, each verified with Card, Childcare Vouchers and Tax-Free Childcare ticked" width={535} />
 
 </Steps>
 
