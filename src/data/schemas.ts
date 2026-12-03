@@ -63,7 +63,7 @@ export const schemas = {
         type: 'string',
         example: 'INTTEST',
         required: true,
-        description: 'Unique Reference Number of one of your locations.',
+        description: "The URN of the location this is for: for an Ofsted-registered setting, its Ofsted URN. Each location has its own; they're listed under Settings → API integration → Integration URNs.",
       },
       {
         name: 'amount',
@@ -534,7 +534,7 @@ export const schemas = {
         type: 'string',
         required: true,
         example: 'INTTEST',
-        description: 'Unique Reference Number of one of your locations.',
+        description: "The URN of the location this is for: for an Ofsted-registered setting, its Ofsted URN. Each location has its own; they're listed under Settings → API integration → Integration URNs.",
       },
       {
         name: 'amount',
