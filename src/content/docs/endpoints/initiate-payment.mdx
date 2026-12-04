@@ -168,6 +168,7 @@ import Example from '../../../components/Example.astro';
   | Message | What to check |
   | --- | --- |
   | `Invalid token or provider not setup` | The token was computed with the wrong key or different `metadata`, or the `urn` isn't one of your locations. |
+  | `Something went wrong` | Your payment account isn't set up yet, or the location isn't verified. Check the **Integration URNs** table under **Settings → API integration**, and **Settings → Payment account**. |
   | `Minimum card amount can not be more than total amount` | `constraints.minimum_card_amount` is larger than `amount`. |
   | `Card payment method must be allowed when specifying a minimum card amount` | Card payments aren't turned on for the provider. |
   | `Invalid body` | `metadata` is missing, or the line items don't add up to `amount`. |

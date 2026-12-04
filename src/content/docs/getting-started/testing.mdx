@@ -5,7 +5,15 @@ sidebar:
   order: 5
 ---
 
-import { Aside } from '@astrojs/starlight/components';
+import { Aside, Steps } from '@astrojs/starlight/components';
+import { Image } from 'astro:assets';
+import tfcExpressConnect from '../../../assets/tfc-express-connect.png';
+import hmrcAllowSoftware from '../../../assets/hmrc-allow-software.png';
+import hmrcTestSignIn from '../../../assets/hmrc-test-sign-in.png';
+import hmrcCreateTestUser from '../../../assets/hmrc-create-test-user.png';
+import hmrcGeneratedIndividual from '../../../assets/hmrc-generated-individual.png';
+import hmrcGivePermission from '../../../assets/hmrc-give-permission.png';
+import tfcExpressChildLinked from '../../../assets/tfc-express-child-linked.png';
 
 Test on demo (`https://demo.ponchopay.com`). To place test orders and receive webhooks, ask your
 account manager or email [support@ponchopay.com](mailto:support@ponchopay.com) for a demo account.
@@ -13,20 +21,33 @@ Turn on each payment method in the demo admin before you test it.
 
 ## Test cards
 
-| Card       | Number                | Expiry | CVC    | Postcode | Auth check | Result    |
-| ---------- | --------------------- | ------ | ------ | -------- | ---------- | --------- |
+| Card       | Number                | Expiry | CVC    | Postcode | 3D Secure | Result    |
+| ---------- | --------------------- | ------ | ------ | -------- | --------- | --------- |
 | Visa       | `4444 3333 2222 1111` | 03/30  | `737`  | Any      | No        | Succeeds  |
 | Mastercard | `5454 5454 5454 5454` | 03/30  | `737`  | Any      | Yes       | Succeeds  |
 | Amex       | `3700 000000 00002`   | 03/30  | `7373` | Any      | No        | Succeeds  |
 | Visa       | `4000 0000 0000 0002` | 03/30  | `737`  | Any      | Yes       | Declined  |
 | Visa       | `4444 3333 2222 1111` | 03/30  | `700`  | Any      | No        | Declined  |
 
-More cards and scenarios: Adyen's
-[test card numbers](https://docs.adyen.com/development-resources/testing/test-card-numbers).
+**3D Secure.** Cards marked **Yes** open a test authentication page in checkout. Enter the password
+`password` and choose **OK**.
+
+More cards, 3D Secure scenarios and their credentials: Adyen's
+[test card numbers](https://docs.adyen.com/development-resources/test-cards-and-credentials/test-card-numbers).
 
 ## Pay by Bank
 
-Demo uses the Tink demo bank. Log in with:
+Demo uses the Tink demo bank. In checkout, choose **Card Payment / Bank Transfer**, then on the
+payment details step **Pay by Bank**, any **Tink Demo Bank**, and **Continue to Tink Demo Bank**.
+On Tink's pages choose **Continue**, then **Continue on this device instead** (it offers a QR code
+first). Sign in with a user below, pick an account, then **Continue** and **Confirm**.
+
+Checkout then shows "Awaiting payment authorisation from your bank". On demo,
+[`payment_captured`](/webhooks/events/payment-captured/) and
+[`payment_completed`](/webhooks/events/payment-completed/) arrive within seconds. The payment
+method's `type` is `credit_debit_card` and its `variant` is `paybybank`.
+
+Log in with:
 
 | User                                                                               | Username    | Password | Description                    | Scenario   |
 | ---------------------------------------------------------------------------------- | ----------- | -------- | ------------------------------ | ---------- |
@@ -35,7 +56,54 @@ Demo uses the Tink demo bank. Log in with:
 
 ## Tax-Free Childcare
 
-**Express checkout** test children:
+**Standard checkout** accepts any reference in the Tax-Free Childcare reference format, such as
+`ABCD12345TFC`.
+
+**Express checkout** connects the parent's Tax-Free Childcare account through HMRC. On demo it uses
+HMRC's sandbox, where you sign in as an HMRC **test user**. You don't need a real Government
+Gateway account: HMRC creates a test user with one click.
+
+<Steps>
+
+1. In checkout, choose **Tax-Free Childcare**, then **Express checkout**. Express checkout needs a
+   PonchoPay parent account, so checkout asks the parent to sign in first (a passcode by email, or a
+   password), whatever email you gave. Use an email you can read. Then choose **Connect account**.
+   Once connected, later Express payments by the same parent skip straight to step 7.
+
+   <Image src={tfcExpressConnect} alt="PonchoPay checkout asking the parent to connect their Tax-Free Childcare account, with a Connect account button" width={400} />
+
+2. HMRC's sandbox (`test-www.tax.service.gov.uk`) asks you to allow PonchoPay to connect. Choose
+   **Continue**, then **Sign in to the HMRC online service**.
+
+   <Image src={hmrcAllowSoftware} alt="HMRC Developer Hub page: Allow your software to connect with HMRC, with a Continue button" width={500} />
+
+3. On the sign-in page, choose **Don't have Test User credentials**. It opens HMRC's
+   [Create a test user](https://developer.service.hmrc.gov.uk/api-test-user) page in a new tab.
+
+   <Image src={hmrcTestSignIn} alt="HMRC test sign-in page with User ID and Password boxes and a Don't have Test User credentials link" width={500} />
+
+4. Choose **Individual**, then **Create**. You don't need an HMRC Developer Hub account.
+
+   <Image src={hmrcCreateTestUser} alt="Choose a type of test user, with Individual selected and a Create button" width={500} />
+
+5. Copy the **User ID** and **Password** it shows. Keep them to reuse: HMRC deletes a test user
+   that isn't used for 90 days.
+
+   <Image src={hmrcGeneratedIndividual} alt="HMRC's Generated individual page showing a User ID and Password (hidden here)" width={500} />
+
+6. Back on the sign-in page, enter the User ID and Password, choose **Sign in**, then **Give
+   permission**.
+
+   <Image src={hmrcGivePermission} alt="HMRC page asking to give PonchoPay permission to access Tax-Free Childcare account details, with Give permission and Do not give permission buttons" width={500} />
+
+7. HMRC returns you to checkout. Add a test child from the table below, for example Peter Pan,
+   `AAAA00000TFC`, born 01/01/2001. Tick the child, then choose **Make payment**.
+
+   <Image src={tfcExpressChildLinked} alt="PonchoPay checkout with Peter Pan linked, a balance of £80 and a Make payment button" width={400} />
+
+</Steps>
+
+Test children for Express checkout:
 
 | Name                 | Child reference | Date of birth | Balance | Result   |
 | -------------------- | --------------- | ------------- | ------- | -------- |
@@ -43,7 +111,8 @@ Demo uses the Tink demo bank. Log in with:
 | Christopher Columbus | `AACC00000TFC`  | 03/03/2003    | £100    | Succeeds |
 | Donald Duck          | `AADD00000TFC`  | 04/04/2004    | £110    | Succeeds |
 
-**Standard checkout** accepts any reference in the Tax-Free Childcare reference format.
+Express checkout needs Tax-Free Childcare turned on, with a payment URN, for the location (see
+[Set up your account](/getting-started/introduction/#set-up-your-account)).
 
 ## Trigger webhooks
 
