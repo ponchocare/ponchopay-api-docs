@@ -37,7 +37,17 @@ More cards, 3D Secure scenarios and their credentials: Adyen's
 
 ## Pay by Bank
 
-Demo uses the Tink demo bank. Log in with:
+Demo uses the Tink demo bank. In checkout, choose **Card Payment / Bank Transfer**, then on the
+payment details step **Pay by Bank**, any **Tink Demo Bank**, and **Continue to Tink Demo Bank**.
+On Tink's pages choose **Continue**, then **Continue on this device instead** (it offers a QR code
+first). Sign in with a user below, pick an account, then **Continue** and **Confirm**.
+
+Checkout then shows "Awaiting payment authorisation from your bank". On demo,
+[`payment_captured`](/webhooks/events/payment-captured/) and
+[`payment_completed`](/webhooks/events/payment-completed/) arrive within seconds. The payment
+method's `type` is `credit_debit_card` and its `variant` is `paybybank`.
+
+Log in with:
 
 | User                                                                               | Username    | Password | Description                    | Scenario   |
 | ---------------------------------------------------------------------------------- | ----------- | -------- | ------------------------------ | ---------- |
