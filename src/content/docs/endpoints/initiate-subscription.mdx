@@ -232,7 +232,9 @@ import Example from '../../../components/Example.astro';
   setting up the recurring payment, but the two aren't atomic, so mark the recurring payment active
   on [`recurring_payment_set_up`](/webhooks/events/recurring-payment-set-up/), not on the one-off
   payment's webhooks. The recurring payment's ID first arrives in
-  [`recurring_payment_captured`](/webhooks/events/recurring-payment-captured/).
+  [`recurring_payment_captured`](/webhooks/events/recurring-payment-captured/). When the parent
+  finishes, they're sent to your [Payment completed](/redirects/payment-completed/) redirect with
+  the one-off payment's `metadata`, not to the Subscription set up redirect.
 
   **`400 Bad Request`**: nothing was created. Common messages:
 

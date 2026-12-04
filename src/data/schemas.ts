@@ -782,7 +782,7 @@ export const schemas = {
         required: true,
         example: 'admin@club.example.com',
         description:
-          "Email of who's making the request, recorded as its author. Needn't belong to a PonchoPay user.",
+          "Email of who's making the request, recorded as its author. Needn't belong to a PonchoPay user. When no person is acting, for example a background job calling Validate location, use an address that identifies your system, such as your support address.",
       },
       {
         name: 'sig',
