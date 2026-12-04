@@ -100,6 +100,17 @@ header.header {
   border-bottom: 2px solid var(--pp-outline);
 }
 
+/* Starlight lines the search box up with each page's content column, which sits in a different
+   place on pages with and without "On this page" and on the home page. Start it one content
+   padding past the navigation sidebar on every page instead. */
+@media (min-width: 50rem) {
+  .header {
+    grid-template-columns:
+      calc(var(--sl-sidebar-width) - 2 * var(--sl-nav-pad-x) + var(--sl-content-pad-x))
+      1fr auto;
+  }
+}
+
 .site-title {
   text-decoration: none;
 }
