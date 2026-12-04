@@ -42,8 +42,7 @@ base URL and integration key for production.
 
   `8X8E9zZblEAV9A0PKcEdWk6j5FeLUkjHaLmuiXkfTPWnsw2CedX8pG1WY/ydKjs9`
 
-  You can't set its webhook or redirect URLs, and Express Tax-Free Childcare payments
-  don't complete with it. To receive webhooks and test every payment method, email
+  You can't set its webhook or redirect URLs. To receive webhooks, email
   [support@ponchopay.com](mailto:support@ponchopay.com) for your own demo account.
 </Aside>
 
@@ -56,28 +55,40 @@ base URL and integration key for production.
    manager or [support@ponchopay.com](mailto:support@ponchopay.com).
 
 2. **Check your locations.** Each of your settings, such as a nursery, club or venue, is a
-   **location** with its own URN (Unique Reference Number). For an Ofsted-registered setting it's
-   the Ofsted URN. Your locations are under **Settings → Locations**. Every payment and recurring
-   payment is for one location: send its URN as `urn`. One integration key covers all your
+   **location** under **Settings → Locations**. Every payment and recurring payment is for one
+   location: send that location's **Integration URN** as `urn`. One integration key covers all your
    locations, and every location's webhooks go to the same URLs.
+
+   Find each location's Integration URN in the **Integration URNs** table under **Settings → API
+   integration** (step 7). It's set when the location is created and never changes:
+
+   - If the location had an Ofsted URN then, the Integration URN is the same as its Ofsted URN.
+   - If it didn't, PonchoPay generates one starting `IU`, such as `IUa8Kf2Q`. Adding or changing
+     the Ofsted URN later doesn't change it.
+
+   So always copy it from the table rather than using the Ofsted URN on the location's page.
 
    Each location needs a postcode. To add one, open the location and choose **Edit Page**.
 
-3. **Turn on payment methods.** In **Settings → Main settings**
+3. **Check your payment methods.** PonchoPay's team sets these up with you during onboarding,
+   including your Tax-Free Childcare and voucher providers and split payments. To check them, open
+   **Settings → Main settings**
    ([demo](https://demo.ponchopay.com/provider/admin/settings),
-   [production](https://pay.ponchopay.com/provider/admin/settings)), turn on at least one of
+   [production](https://pay.ponchopay.com/provider/admin/settings)), at least one of
    **Enable Tax-Free Childcare payments**, **Enable Childcare Vouchers payments** or **Enable
-   Credit/Debit Card payments**, then choose **Save**. You can't create payments until you do.
+   Credit/Debit Card payments** must be on. You can't create payments until it is.
 
    <Image src={enablePaymentMethods} alt="The payment method settings, with a checkbox each to enable Tax-Free Childcare, Childcare Vouchers and Credit/Debit Card payments" width={440} />
 
-   - **Tax-Free Childcare** needs a **Payment URN**: the Ofsted URN parents use to pay you from their
-     Tax-Free Childcare account. Tick **Set a different Tax-Free Childcare payment URN for each
-     location** if your locations have different ones.
-   - **Childcare Vouchers** needs at least one voucher provider. Choose **Add more**, tick the
-     providers parents can pay with and enter your account number with each.
+   - **Tax-Free Childcare** needs a **Payment URN**: the URN parents use to find and pay you from
+     their Tax-Free Childcare account, usually your Ofsted URN. It's separate from the Integration
+     URN. Each location can have its own.
+   - **Childcare Vouchers** needs at least one voucher provider, with your account number for each.
    - **Split payments** lets a parent pay with more than one method, for example vouchers with a
-     Card top-up. It's off until you tick **Enable split payments**.
+     Card top-up. It's off unless PonchoPay turned it on for you.
+
+   If something you need isn't on, ask your account manager or
+   [support@ponchopay.com](mailto:support@ponchopay.com).
    - **Payment guarantee** is on unless you tick **Disable PonchoPay payment guarantee**. With it on,
      parents paying by Standard Tax-Free Childcare or vouchers leave a card as a guarantee, and you
      get [`payment_captured`](/webhooks/events/payment-captured/) when they do.
@@ -98,7 +109,8 @@ base URL and integration key for production.
    need to: use **Mark in bank** instead (see [Testing](/getting-started/testing/#trigger-webhooks)).
 
 6. **Get your integration key.** In **Settings → API integration**, set **Integration type** to
-   **Generic**, save, refresh the page and copy the integration key.
+   **Generic** and choose **Save**. The integration key appears only once a Generic integration is
+   saved: refresh the page and copy it.
 
 7. **Set your URLs.** On the same page, add a [webhook](/webhooks/overview/) URL for each event you
    handle (one URL can take them all) and the [redirect](/redirects/payment-completed/) URLs. Then

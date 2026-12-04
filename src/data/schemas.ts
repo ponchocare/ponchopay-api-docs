@@ -63,7 +63,7 @@ export const schemas = {
         type: 'string',
         example: 'INTTEST',
         required: true,
-        description: "The URN of the location this is for: for an Ofsted-registered setting, its Ofsted URN. Each location has its own; they're listed under Settings → API integration → Integration URNs.",
+        description: "The Integration URN of the location this is for, from the Integration URNs table under Settings → API integration. Each location has its own. It's the location's Ofsted URN if it had one when it was created; otherwise a generated code starting `IU`.",
       },
       {
         name: 'amount',
@@ -534,7 +534,7 @@ export const schemas = {
         type: 'string',
         required: true,
         example: 'INTTEST',
-        description: "The URN of the location this is for: for an Ofsted-registered setting, its Ofsted URN. Each location has its own; they're listed under Settings → API integration → Integration URNs.",
+        description: "The Integration URN of the location this is for, from the Integration URNs table under Settings → API integration. Each location has its own. It's the location's Ofsted URN if it had one when it was created; otherwise a generated code starting `IU`.",
       },
       {
         name: 'amount',
@@ -774,7 +774,7 @@ export const schemas = {
         required: true,
         example: 'INTTEST',
         description:
-          "The Unique Reference Number of one of your locations, usually the one the payment was taken at. Any of your locations works; a URN that isn't yours gets `401 Unauthorized`.",
+          "The Integration URN of one of your locations, usually the one the payment was taken at. Any of your locations works; a URN that isn't yours gets `401 Unauthorized`.",
       },
       {
         name: 'email',

@@ -59,7 +59,7 @@ ${sdkSection(variant, docs)}
 
 ## Before you start, ask me
 - What parents pay for: one-off orders, recurring payments (subscriptions), or both.
-- My PonchoPay locations and their URNs, and how each one maps to a venue, site or setting in this app. Each location has its own URN: every payment and subscription is for one location, and the refund, cancel and update requests for it use the same URN.
+- My PonchoPay locations and their Integration URNs (Settings → API integration → Integration URNs; not necessarily the Ofsted URN), and how each one maps to a venue, site or setting in this app. Each location has its own URN: every payment and subscription is for one location, and the refund, cancel and update requests for it use the same URN.
 - The public URL where PonchoPay can reach this app for webhooks and redirects. For local work, that's a tunnel such as ngrok.
 
 Read the integration key from the PONCHOPAY_INTEGRATION_KEY environment variable and the PonchoPay URL from PONCHOPAY_BASE_URL. Never ask me to paste the key into the chat or the code.
