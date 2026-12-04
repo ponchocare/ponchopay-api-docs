@@ -98,9 +98,9 @@ import Fields from '../../../components/Fields.astro';
 <ApiColumns>
   **`204 No Content`**: the payment was cancelled.
 
-  **`500 Internal Server Error`** with `Can't cancel a verified completed payment` or `Can't cancel
-  an in-bank payment`: the payment has already taken money (a Card charge or Express Tax-Free
-  Childcare) or is in bank. Refund it instead.
+  **`400 Bad Request`** with `Can't cancel a verified completed payment` or `Can't cancel an in-bank
+  payment`: the payment has already taken money (a Card charge or Express Tax-Free Childcare) or is
+  in bank. Refund it instead.
 
   **`404 Not Found`** with `Value does not match an entity.`: unknown payment ID, the payment isn't
   at one of your locations, or it's already cancelled.
