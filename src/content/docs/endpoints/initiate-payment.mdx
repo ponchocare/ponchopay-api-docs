@@ -161,7 +161,15 @@ import Example from '../../../components/Example.astro';
 ## Returns
 
 <ApiColumns>
-  **`302 Found`**: the payment was created. `Location` is its checkout URL.
+  **`302 Found`**: the payment was created. `Location` is its checkout URL,
+  `https://pay.ponchopay.com/checkout/{id}`. `{id}` is the payment's ID, the same as `payment.id` in
+  its webhooks, so store it to [cancel the payment](/endpoints/cancel-payment/) before any webhook
+  arrives.
+
+  `metadata` needn't be unique: each request creates a new payment with its own checkout URL. If
+  the parent comes back to an unpaid order, send them to the same checkout URL. It works until the
+  payment is paid, cancelled or expired (30 days by default, see `expiry`). Expiry sends no
+  webhook, so cancel payments you no longer want paid.
 
   **`400 Bad Request`**: nothing was created. Common messages:
 

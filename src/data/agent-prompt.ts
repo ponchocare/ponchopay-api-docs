@@ -59,7 +59,7 @@ ${sdkSection(variant, docs)}
 
 ## Before you start, ask me
 - What parents pay for: one-off orders, recurring payments (subscriptions), or both.
-- My PonchoPay locations and their Integration URNs (Settings → API integration → Integration URNs; not necessarily the Ofsted URN), and how each one maps to a venue, site or setting in this app. Each location has its own URN: every payment and subscription is for one location, and the refund, cancel and update requests for it use the same URN.
+- My PonchoPay locations and their Integration URNs (Settings → API integration → Integration URNs; not necessarily the Ofsted URN), and how each one maps to a venue, site or setting in this app. Each location has its own URN: every payment and subscription is for one location. Refund, cancel and update requests accept any of my locations' URNs; use the payment's own.
 - The public URL where PonchoPay can reach this app for webhooks and redirects. For local work, that's a tunnel such as ngrok.
 
 Read the integration key from the PONCHOPAY_INTEGRATION_KEY environment variable and the PonchoPay URL from PONCHOPAY_BASE_URL. Never ask me to paste the key into the chat or the code.
@@ -69,10 +69,10 @@ Use PONCHOPAY_BASE_URL=https://demo.ponchopay.com/ until I say otherwise. Produc
 
 ## Rules
 1. Keep the integration key on the server. Never put it in browser code, logs, error messages or the repository.
-2. When the server creates a payment or subscription, the response is a 302. Read the URL from the Location header and send the parent there. Don't follow the redirect yourself.
+2. When the server creates a payment or subscription, the response is a 302. Read the URL from the Location header and send the parent there. Don't follow the redirect yourself. Its last path segment is the payment's ID (payment.id), or the subscription's ID if there's no one-off payment: store it so you can cancel before any webhook arrives.
 3. Give every payment and every subscription its own unique metadata, and store it against the order or plan. It's how webhooks are matched back.
 4. Verify every webhook before parsing it: HMAC-SHA256 of the raw body keyed with the integration key, as URL-safe Base64 without padding, compared in constant time with the signature header. Reply 401 if it's missing or wrong.
-5. Webhooks can arrive more than once and out of order. Skip an id you've already handled, only ever move an order forward, and reply 2xx quickly.
+5. Webhooks can arrive more than once and out of order. Skip an id you've already handled, and only ever move an order forward by its stage, not by date. PonchoPay doesn't retry failed deliveries, so reply 2xx quickly and do slow work afterwards.
 6. Change order state only from webhooks. The redirects come from the parent's browser and aren't signed: use them only to show a status page, and follow provider_redirect only if it matches a URL you stored.
 7. For one-off payments, allocate the place on payment_captured. For scheduled subscription payments, payment_captured is sent before the charge and stays if it fails, so allocate on payment_completed. Mark the order paid on payment_completed and reconciled on payment_in_bank. Check payment.amount against the order before allocating.
 8. For subscriptions, store the amount, repetition and ending yourself. Mark the subscription active on recurring_payment_set_up. Each scheduled payment sends payment webhooks with the subscription's metadata and a new payment.id: store each one.

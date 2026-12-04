@@ -221,8 +221,18 @@ import Example from '../../../components/Example.astro';
 ## Returns
 
 <ApiColumns>
-  **`302 Found`**: the recurring payment was created. `Location` is the set-up URL, or the one-off
-  payment's checkout URL if you sent `additional_one_time_payment`.
+  **`302 Found`**: the recurring payment was created. `Location` is the set-up URL,
+  `https://pay.ponchopay.com/subscription/{id}`, where `{id}` is the recurring payment's ID (its
+  `subscription.id` in webhooks).
+
+  If you sent `additional_one_time_payment`, `Location` is the one-off payment's checkout URL
+  instead, `https://pay.ponchopay.com/checkout/{id}`, with the one-off payment's ID. The one-off
+  payment is a separate payment: it gets its own `payment_*` webhooks, with your
+  `additional_one_time_payment.metadata` as `request.metadata`. The parent can't pay it without also
+  setting up the recurring payment, but the two aren't atomic, so mark the recurring payment active
+  on [`recurring_payment_set_up`](/webhooks/events/recurring-payment-set-up/), not on the one-off
+  payment's webhooks. The recurring payment's ID first arrives in
+  [`recurring_payment_captured`](/webhooks/events/recurring-payment-captured/).
 
   **`400 Bad Request`**: nothing was created. Common messages:
 

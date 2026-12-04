@@ -93,6 +93,9 @@ import Fields from '../../../components/Fields.astro';
 
   **`400 Bad Request`** with `Recurring payment cannot be cancelled`: it's already cancelled.
 
+  **`404 Not Found`** with `Value does not match an entity.`: unknown recurring payment ID, or it
+  isn't at one of your locations.
+
   An invalid or expired token is rejected.
 
   <Fragment slot="code">

@@ -50,7 +50,7 @@ const PAYMENT_METHOD_TYPES: EnumValue[] = [
 ];
 
 const EXPIRY_DESCRIPTION =
-  "Expiry ([ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) date-time), at least 10 minutes after the request. Defaults to 30 days. The parent must add card details by then (see [`payment_captured`](/webhooks/events/payment-captured/)). Nothing can be done with an expired payment.";
+  "Expiry ([ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) date-time), at least 10 minutes after the request. Defaults to 30 days. The parent must add card details by then (see [`payment_captured`](/webhooks/events/payment-captured/)). An expired payment can't be paid, and no webhook is sent when it expires. You can still cancel it.";
 
 export const schemas = {
   InitiatePayment: {
@@ -183,7 +183,7 @@ export const schemas = {
         type: 'string',
         example: '2026-11-24T10:15:31.000Z',
         description:
-          'When the event was first sent ([ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) date-time).',
+          "When the event was created, in UTC with milliseconds ([ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) date-time). Unchanged when resent. Events created together, such as `payment_completed` and `payment_in_bank`, can share a `date`, so don't use it to order events.",
       },
       {
         name: 'event',
@@ -195,7 +195,7 @@ export const schemas = {
           { value: 'payment_updated', description: 'Amount or a payment method changed.' },
           { value: 'payment_reported_complete', description: "Parent says they've paid with Standard Tax-Free Childcare or Childcare Vouchers, outside PonchoPay. Sent automatically for a scheduled subscription payment." },
           { value: 'payment_completed', description: 'Payment confirmed. Standard Tax-Free Childcare and vouchers on the current lifecycle are confirmed once found in the bank.' },
-          { value: 'payment_in_bank', description: "PonchoPay found the payment in the provider's bank account." },
+          { value: 'payment_in_bank', description: "Every payment method is in the provider's bank account: Card payments when Adyen pays out, Tax-Free Childcare and vouchers when reconciled or marked in bank." },
           { value: 'payment_refunded', description: 'Payment fully or partly refunded.' },
           { value: 'payment_cancelled', description: 'Payment cancelled.' },
         ],
@@ -742,7 +742,7 @@ export const schemas = {
         inDefaultExample: true,
         example: 'cooperating_helping_4ever',
         description:
-          "The voucher provider's name, lowercased, with only letters, numbers and spaces kept, spaces replaced by `_`, and repeated `_` collapsed: `Co-operating & Helping 4ever` becomes `cooperating_helping_4ever`.",
+          "The voucher provider's code: its name, lowercased, with only letters, numbers and spaces kept, spaces replaced by `_`, and repeated `_` collapsed: `Co-operating & Helping 4ever` becomes `cooperating_helping_4ever`. It must match exactly (no trimming, case-sensitive), and is the same as the payment method's `variant` in webhooks, for example `edenred`, `sodexo` or `care_4`. An unknown code gets `400 Something went wrong`.",
       },
     ],
   },
@@ -797,15 +797,15 @@ export const schemas = {
         type: 'integer',
         required: true,
         example: 1795518000,
-        description: 'Issued at, in seconds since the Unix epoch ([RFC 7519](https://datatracker.ietf.org/doc/html/rfc7519#section-4.1.6)).',
+        description: 'Issued at, in seconds since the Unix epoch ([RFC 7519](https://datatracker.ietf.org/doc/html/rfc7519#section-4.1.6)). The token is accepted for 5 seconds after this, with 5 seconds of leeway for clock differences.',
       },
       {
         name: 'exp',
         type: 'integer',
-        required: true,
+        required: false,
         example: 1795518005,
         description:
-          'Expiry, in seconds since the Unix epoch ([RFC 7519](https://datatracker.ietf.org/doc/html/rfc7519#section-4.1.4)). At most 5 seconds after `iat`.',
+          'Expiry, in seconds since the Unix epoch ([RFC 7519](https://datatracker.ietf.org/doc/html/rfc7519#section-4.1.4)). Optional: the 5-second limit on `iat` applies either way. The SDKs set it to 5 seconds after `iat`.',
       },
     ],
   },
