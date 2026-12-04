@@ -124,6 +124,7 @@ import Example from '../../../components/Example.astro';
   | `400` | `Unable to refund payment method.` | The payment method isn't a Card payment method and hasn't been charged to the parent's card. |
   | `400` | `Something went wrong` | For example, the payment method is already fully refunded. |
   | `409` | `A refund is already in progress. Please wait for it to complete.` | Wait for the earlier refund's webhook, then retry. |
+  | `404` | `Value does not match an entity.` | Unknown payment or payment method ID, the payment isn't at one of your locations, or the payment method was replaced or cancelled. |
 
   An invalid or expired token is rejected.
 

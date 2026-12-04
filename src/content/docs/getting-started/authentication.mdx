@@ -104,6 +104,9 @@ import jwtIoCheck from '../../../assets/jwt-io-check.png';
   <Fields schema="JwtClaims" />
 
   Create a new token for each request, just before sending it, from the exact body you'll send.
+  PonchoPay rejects a token more than 5 seconds after its `iat`, allowing 5 seconds either way for
+  clock differences, so keep your server's clock synchronised (for example with NTP). The header
+  can include `"typ": "JWT"`, as most JWT libraries add it.
 
   ### Example token
 

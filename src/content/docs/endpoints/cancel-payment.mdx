@@ -22,6 +22,10 @@ import Fields from '../../../components/Fields.astro';
   PonchoPay sends [`payment_cancelled`](/webhooks/events/payment-cancelled/). If the parent hadn't
   selected a payment method, the webhook's `payment_methods` is empty and `method` is `ponchopay`.
 
+  You can cancel before any webhook has arrived: the payment ID is the last part of the checkout
+  URL that [Initiate a payment](/endpoints/initiate-payment/) returned
+  (`https://pay.ponchopay.com/checkout/{id}`). Expired payments can still be cancelled.
+
   <Fragment slot="code">
     <Endpoint method="PUT" path="/api/payment/{id}/cancel" />
   </Fragment>
@@ -94,10 +98,12 @@ import Fields from '../../../components/Fields.astro';
 <ApiColumns>
   **`204 No Content`**: the payment was cancelled.
 
-  **`400 Bad Request`**: the payment has already taken money (a Card charge or a Tax-Free Childcare
-  payment reference) or is in bank.
+  **`400 Bad Request`** with `Can't cancel a verified completed payment` or `Can't cancel an in-bank
+  payment`: the payment has already taken money (a Card charge or Express Tax-Free Childcare) or is
+  in bank. Refund it instead.
 
-  **`404 Not Found`**: unknown payment ID, or the payment is already cancelled.
+  **`404 Not Found`** with `Value does not match an entity.`: unknown payment ID, the payment isn't
+  at one of your locations, or it's already cancelled.
 
   An invalid or expired token, or a payment that isn't at one of the provider's locations, is
   rejected.

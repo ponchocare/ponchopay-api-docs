@@ -93,6 +93,12 @@ card. No webhook is sent when a payment becomes overdue.
 ## Handling it in your system
 
 - Webhooks can arrive more than once. Skip any `id` you've already handled.
+- Webhooks can arrive in any order. Events sent together, such as `payment_completed` and
+  `payment_in_bank`, are delivered separately, so either can arrive first. Treat a later stage as
+  including the earlier ones: `payment_in_bank` means the payment is also complete, and
+  `payment_completed` without an earlier `payment_captured` (payment guarantee off, or delivered
+  out of order) means allocate the place and mark the order paid together. Ignore an earlier stage
+  that arrives late.
 - Don't update your system from the Payment completed redirect. It comes from the parent's browser
   and isn't signed. Use it only to show a confirmation page.
 

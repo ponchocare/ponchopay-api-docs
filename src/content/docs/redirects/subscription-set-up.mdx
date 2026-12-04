@@ -16,6 +16,10 @@ import Example from '../../../components/Example.astro';
   browser to your **Subscription set up** redirect URL (set in **Settings → API integration**) with
   a form `POST`.
 
+  If the subscription has a one-off payment (`additional_one_time_payment`), such as a registration
+  fee, the parent finishes on the one-off payment's checkout instead. They're sent to your
+  [Payment completed](/redirects/payment-completed/) redirect with the one-off payment's `metadata`.
+
   <Aside type="caution" title="Not proof of payment">
     The redirect is unsigned. Update your system from the
     [`recurring_payment_set_up`](/webhooks/events/recurring-payment-set-up/) webhook.

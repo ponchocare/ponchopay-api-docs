@@ -39,8 +39,9 @@ import WebhookHandler from '../../../partials/WebhookHandler.mdx';
   3. [`payment_completed`](/webhooks/events/payment-completed/): the payment is confirmed. For
      Standard Tax-Free Childcare and vouchers, that's when PonchoPay finds the money in the bank, usually within
      hours for Tax-Free Childcare and a few days for vouchers.
-  4. [`payment_in_bank`](/webhooks/events/payment-in-bank/): PonchoPay found the money in the
-     provider's bank. Not sent for every payment.
+  4. [`payment_in_bank`](/webhooks/events/payment-in-bank/): every payment method is in the
+     provider's bank: Card payments when Adyen pays out, Tax-Free Childcare and vouchers when bank
+     reconciliation finds them or the provider marks them in bank.
 
   Which events you get depends on the payment method. See the
   [payment lifecycle](/getting-started/payment-lifecycle/).
@@ -51,8 +52,10 @@ import WebhookHandler from '../../../partials/WebhookHandler.mdx';
   Integrations set up before 25 April 2025 may use the legacy lifecycle. It has no
   `payment_reported_complete`. `payment_completed` is sent when the parent reports a Standard
   Tax-Free Childcare or voucher payment as paid, before the money is confirmed. With payment
-  guarantee turned on, the card pre-authorisation guarantees it. To switch to the current lifecycle,
-  email [support@ponchopay.com](mailto:support@ponchopay.com).
+  guarantee turned on, the card pre-authorisation guarantees it. To check, look under **Settings →
+  API integration**: on the legacy lifecycle there's a notice that you're using legacy payment
+  webhooks, and no URL field for payments reported as complete. To switch to the current lifecycle, email
+  [support@ponchopay.com](mailto:support@ponchopay.com).
 
   </details>
 
@@ -112,6 +115,17 @@ import WebhookHandler from '../../../partials/WebhookHandler.mdx';
   <Fields schema="WebhookHeaders" />
 
   Reply with any `2xx` status. The response body is ignored.
+
+  ### Failed deliveries
+
+  PonchoPay sends each webhook once and doesn't retry it automatically. A delivery fails if your
+  server replies with any status other than `2xx` (redirects aren't followed), can't be reached, or
+  stops responding for 5 minutes. Failed deliveries show in the admin's webhook log, where the
+  provider can resend them. A resent webhook is identical to the original, with the same `id`,
+  `date`, body and signature.
+
+  So reply quickly and do slow work afterwards, keep your webhook URL up, and check for failed
+  deliveries in the admin after an outage.
 
   <Fragment slot="code">
     ```http title="Example request"

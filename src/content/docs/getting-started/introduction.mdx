@@ -22,6 +22,9 @@ The API has three parts:
 - **[Redirects](/redirects/payment-completed/)** that send the parent back to your site when they've
   paid or set up a recurring payment.
 
+Errors have a plain-text body with the message, not JSON. Each endpoint lists its status codes
+and common messages.
+
 The [Node.js](/sdks/nodejs/) and [PHP](/sdks/php/) SDKs sign and send requests. The
 [browser](/sdks/browser/) SDK adds payment buttons to your pages, using a token from your server.
 

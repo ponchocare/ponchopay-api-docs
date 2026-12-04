@@ -124,7 +124,15 @@ import Example from '../../../components/Example.astro';
   | `Invalid scheme change` | The type change isn't between `tax-free-childcare` and `childcare-voucher`. |
   | `Voucher provider missing` | You changed `type` to `childcare-voucher` without a `voucher_provider`. |
   | `Invalid update` | The payment method is already in bank. |
-  | `Something went wrong` | The payment is an Express checkout payment, or the payment method was charged to the parent's card (for example through the payment guarantee). |
+  | `Something went wrong` | The payment is an Express checkout payment, the payment method was charged to the parent's card (for example through the payment guarantee), or `voucher_provider` isn't a known provider. |
+
+  **`404 Not Found`** with `Value does not match an entity.`: unknown payment or payment method ID,
+  the payment isn't at one of your locations, or the payment method was replaced or cancelled.
+  Changing `type` replaces the payment method, so use the new `id` from
+  [`payment_updated`](/webhooks/events/payment-updated/) after that.
+
+  You can't remove a payment method from a split payment: `amount` must be at least `1`. To change
+  how a payment is split, [cancel it](/endpoints/cancel-payment/) and initiate a new one.
 
   A request that changes nothing returns `204` and sends no webhook. For a Childcare Voucher payment
   method, include its current `voucher_provider`. Otherwise the request counts as a change.

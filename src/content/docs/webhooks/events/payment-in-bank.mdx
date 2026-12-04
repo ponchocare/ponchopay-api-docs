@@ -1,6 +1,6 @@
 ---
 title: Payment in bank
-description: "Sent when PonchoPay finds the payment in the provider's bank account. Not sent for every payment."
+description: "Sent when every payment method of a payment is in the provider's bank account, including Card payments once Adyen pays them out."
 tableOfContents: false
 sidebar:
   order: 4
@@ -14,8 +14,14 @@ import Fields from '../../../../components/Fields.astro';
 import Example from '../../../../components/Example.astro';
 
 <ApiColumns>
-  Sent when reconciliation finds the payment in the provider's bank account. Not sent for every
-  payment.
+  Sent once every payment method of the payment is in the provider's bank account:
+
+  - **Card, Pay by Bank, Klarna:** when Adyen pays the money out to the provider.
+  - **Tax-Free Childcare and Childcare Vouchers:** when bank reconciliation finds the money, or the
+    provider uses **Mark in bank** in the admin.
+
+  It isn't sent if the provider doesn't use bank reconciliation and never marks the payment in
+  bank.
 
   On the [legacy lifecycle](/webhooks/overview/#payment-lifecycle), it's the first confirmation of
   a Standard Tax-Free Childcare or voucher payment.

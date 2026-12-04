@@ -108,8 +108,15 @@ scheduled date instead, with no `payment_reported_complete`.
   `repetition` or `ending`. See [fixed plans](/endpoints/initiate-subscription/#fixed-plans).
 - **Act on `payment_completed`** to mark each period as paid. `recurring_payment_set_up` doesn't
   mean any money has been taken.
+- **Check amounts against your plan.** Compare `subscription.amount` in `recurring_payment_set_up`,
+  and each scheduled payment's `payment.amount`, with the plan you stored. Don't mark a period paid
+  if they differ.
+- **Expect repeats when the parent changes their details.** `recurring_payment_captured` and
+  `recurring_payment_set_up` are sent again. `subscription.id` stays the same, but
+  `subscription.payment_methods[].id` changes, so treat them as an update.
 - **Webhooks can arrive more than once and out of order.** Skip any `id` you've already handled.
-  Only move a subscription or payment forward.
+  Only move a subscription or payment forward, by its stage rather than by `date`: events created
+  together can share a `date`.
 
 ## Matching the admin
 
