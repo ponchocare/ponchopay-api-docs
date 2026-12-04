@@ -55,7 +55,10 @@ Gateway account: HMRC creates a test user with one click.
 
 <Steps>
 
-1. In checkout, choose **Tax-Free Childcare**, then **Express checkout**, then **Connect account**.
+1. In checkout, choose **Tax-Free Childcare**, then **Express checkout**. Express checkout needs a
+   PonchoPay parent account, so checkout asks the parent to sign in first (a passcode by email, or a
+   password), whatever email you gave. Use an email you can read. Then choose **Connect account**.
+   Once connected, later Express payments by the same parent skip straight to step 7.
 
    <Image src={tfcExpressConnect} alt="PonchoPay checkout asking the parent to connect their Tax-Free Childcare account, with a Connect account button" width={400} />
 
@@ -84,7 +87,7 @@ Gateway account: HMRC creates a test user with one click.
    <Image src={hmrcGivePermission} alt="HMRC page asking to give PonchoPay permission to access Tax-Free Childcare account details, with Give permission and Do not give permission buttons" width={500} />
 
 7. HMRC returns you to checkout. Add a test child from the table below, for example Peter Pan,
-   `AAAA00000TFC`, born 01/01/2001, then choose **Make payment**.
+   `AAAA00000TFC`, born 01/01/2001. Tick the child, then choose **Make payment**.
 
    <Image src={tfcExpressChildLinked} alt="PonchoPay checkout with Peter Pan linked, a balance of £80 and a Make payment button" width={400} />
 

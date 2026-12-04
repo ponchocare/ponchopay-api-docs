@@ -773,7 +773,8 @@ export const schemas = {
         type: 'string',
         required: true,
         example: 'INTTEST',
-        description: "The location's Unique Reference Number.",
+        description:
+          "The Unique Reference Number of one of your locations, usually the one the payment was taken at. Any of your locations works; a URN that isn't yours gets `401 Unauthorized`.",
       },
       {
         name: 'email',
