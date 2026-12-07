@@ -319,3 +319,8 @@ header.header {
     padding-bottom: 2.5rem;
   }
 }
+
+/* Home page: when the title wraps, split it evenly ("PonchoPay / Developer Docs"), not "… / Docs". */
+.hero h1 {
+  text-wrap: balance;
+}

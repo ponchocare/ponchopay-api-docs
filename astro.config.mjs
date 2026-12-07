@@ -22,7 +22,7 @@ export default defineConfig({
   },
   integrations: [
     starlight({
-      title: 'PonchoPay API',
+      title: 'PonchoPay Docs',
       description:
         'Integrate PonchoPay payments, recurring payments and webhooks: Card, Tax-Free Childcare and Childcare Vouchers in one checkout.',
       logo: {
@@ -49,7 +49,7 @@ export default defineConfig({
       // See /getting-started/ai-agents/.
       plugins: [
         starlightLlmsTxt({
-          projectName: 'PonchoPay API',
+          projectName: 'PonchoPay Developer Docs',
           details: [
             'PonchoPay takes UK childcare payments (Card, Pay by Bank, Tax-Free Childcare, Childcare Vouchers) in one hosted checkout.',
             '',
