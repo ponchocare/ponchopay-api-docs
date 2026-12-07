@@ -28,7 +28,7 @@ import AgentPrompt from '../../../components/AgentPrompt.astro';
 
   <Fragment slot="code">
     ```html
-    <script src="https://pay.ponchopay.com/api/integration/generic/asset/pp-browser.1.3.1.min.js"></script>
+    <script src="https://pay.ponchopay.com/api/integration/generic/asset/pp-browser.1.3.3.min.js"></script>
 
     <!-- INTTEST is a demo location. In production, leave out base. -->
     <pp-payment
@@ -47,19 +47,21 @@ import AgentPrompt from '../../../components/AgentPrompt.astro';
 
 <ApiColumns>
   **From PonchoPay**: add a script tag with an exact version. Each version's file never changes and
-  is cached for a year. The button posts to `base`, whichever host serves the script.
+  is cached for a year. Load it as a classic script: the file has no CORS headers, so
+  `<script type="module">` is blocked. The button posts to `base` (default
+  `https://pay.ponchopay.com/`), wherever the script comes from.
 
   **From npm**: install the package and import it once, on the client.
 
   <Aside title="npm and hosted versions differ">
-    PonchoPay hosts versions up to `1.3.1` on `pay.ponchopay.com` and `demo.ponchopay.com`. npm's
-    `1.3.2` and `1.3.3` aren't hosted, and a script tag for them returns `404`. They changed only
-    packaging and tooling.
+    PonchoPay hosts versions up to `1.3.3` on `pay.ponchopay.com` and `demo.ponchopay.com`, except
+    `1.3.2`, which returns `404`. The hosted `1.3.3` is the same file as `1.3.1`: npm's `1.3.2` and
+    `1.3.3` changed only packaging and tooling.
   </Aside>
 
   <Fragment slot="code">
     ```html title="Script tag"
-    <script src="https://pay.ponchopay.com/api/integration/generic/asset/pp-browser.1.3.1.min.js"></script>
+    <script src="https://pay.ponchopay.com/api/integration/generic/asset/pp-browser.1.3.3.min.js"></script>
     ```
 
     ```bash title="npm"
@@ -125,7 +127,8 @@ import AgentPrompt from '../../../components/AgentPrompt.astro';
   - Nested values use dot notation: `constraints.minimum_card_amount`.
   - Line items use a zero-based index: `line_items.0.description`, `line_items.0.amount`,
     `line_items.0.quantity`, then `line_items.1.…`.
-  - Add `base="https://demo.ponchopay.com/"` for the demo environment.
+  - `base` is the PonchoPay URL the button posts to. It defaults to `https://pay.ponchopay.com/`.
+    Set `base="https://demo.ponchopay.com/"` for the demo environment.
 
   <Fields schema="InitiatePayment" />
 
@@ -154,7 +157,7 @@ import AgentPrompt from '../../../components/AgentPrompt.astro';
 
 <ApiColumns>
   Creates a recurring payment through
-  [Initiate a subscription](/endpoints/initiate-subscription/), with the same dot notation, such as
+  [Initiate a subscription](/endpoints/initiate-subscription/), with the same `base` and dot notation, such as
   `repetition.granularity`, `ending.occurrences` and `additional_one_time_payment.amount`.
   `repetition.weekdays` is a comma-separated list, such as `monday,thursday`.
 
@@ -175,8 +178,8 @@ import AgentPrompt from '../../../components/AgentPrompt.astro';
   </Aside>
 
   <Aside type="caution" title="Fixed plans: initiate from your server">
-    The `token` binds only `metadata`. The parent can change `amount`, `repetition`, `ending` and the
-    one-off payment in the browser. Webhooks don't include the schedule. If the amount and schedule
+    The `token` binds only `metadata`. The parent can change `amount`, `repetition`, `ending`, `urn`
+    and the one-off payment in the browser. Webhooks don't include the schedule. If the amount and schedule
     must match a plan you hold,
     [initiate the subscription from your server](/endpoints/initiate-subscription/#fixed-plans) and
     send the parent only the URL it returns.
@@ -249,12 +252,24 @@ import AgentPrompt from '../../../components/AgentPrompt.astro';
     Check amounts, line item totals, the schedule and the token on your server before rendering.
   - The next submit uses any attribute changed with `setAttribute()`.
   - The element's `submit()` method submits it from your own code.
+  - The click creates the payment in the parent's browser, so your server never sees its checkout
+    URL. You get `payment.id` with the payment's first webhook, once the parent picks a payment
+    method. Until then you can't [cancel it](/endpoints/cancel-payment/) through the API: cancel it
+    in the admin.
+  - Each click creates a new payment with the same `metadata`, for example after the back button or
+    in a second tab. Earlier ones stay open until they expire, so a parent could pay twice. Set
+    `expiry`, treat the first payment that moves the order forward as the order's payment, and
+    refund any other that's paid.
 
   <Aside type="caution" title="Check the amount before you fulfil the order">
-    The token signs only `metadata`. The parent can change `amount` or `line_items` before paying,
-    even if you checked them before rendering. On
+    The token signs only `metadata`. The parent can change every other attribute before paying,
+    including `amount`, `line_items` and `urn`, even if you checked them before rendering. On
     [`payment_completed`](/webhooks/events/payment-completed/), compare `payment.amount` with the
     order total on your server.
+
+    Webhooks don't include the `urn`, so you can't tell if the parent paid at another of your
+    locations. If the location must be fixed, [initiate the payment from your
+    server](/endpoints/initiate-payment/) and send the parent only the URL it returns.
   </Aside>
 
   <Fragment slot="code">

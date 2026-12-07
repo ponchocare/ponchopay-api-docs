@@ -93,6 +93,9 @@ card. No webhook is sent when a payment becomes overdue.
 ## Handling it in your system
 
 - Webhooks can arrive more than once. Skip any `id` you've already handled.
+- Before you allocate the place, check `payment.amount` against the order. After a
+  [`payment_updated`](/webhooks/events/payment-updated/), check later webhooks against the updated
+  amount.
 - Webhooks can arrive in any order. Events sent together, such as `payment_completed` and
   `payment_in_bank`, are delivered separately, so either can arrive first. Treat a later stage as
   including the earlier ones: `payment_in_bank` means the payment is also complete, and

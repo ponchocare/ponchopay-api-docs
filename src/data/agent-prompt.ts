@@ -37,9 +37,10 @@ Use ponchopay/pp-php ^1.6.1 (PHP 8.2 or later). SDK docs: ${docs}sdks/php/
     case 'browser':
       return `## Use the browser SDK
 Add payment buttons with the <pp-payment> and <pp-subscription> web components from @ponchopay/pp-browser. SDK docs: ${docs}sdks/browser/
-- Load the hosted script with an exact version. 1.3.1 is the latest hosted version; npm's 1.3.2 and 1.3.3 aren't hosted. Set base to PONCHOPAY_BASE_URL while testing on demo.
+- Load the hosted script 1.3.3 (the same code as 1.3.1; 1.3.2 isn't hosted) as a classic <script>, not type="module": it has no CORS headers. Set base to PONCHOPAY_BASE_URL while testing on demo.
 - Compute each token on the server from its metadata and render it into the page.
-- The token signs only metadata, so anyone can change the amount in the browser. Check payment.amount in the webhook before allocating, and create fixed-price subscriptions from the server instead of with <pp-subscription>.
+- The token signs only metadata, so anyone can change the amount, line items or urn in the browser. Check payment.amount in the webhook before allocating, and create fixed-price subscriptions, or payments whose location must be fixed, from the server instead.
+- A button creates its payment in the parent's browser, so rule 2 doesn't apply: payment.id arrives with the first webhook. Each click creates a new payment with the same metadata; treat the first that moves the order forward as the order's payment.
 - You still need server code to compute tokens and handle webhooks. Follow the rules below for it.`;
   }
 }
